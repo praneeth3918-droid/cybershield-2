@@ -1,0 +1,218 @@
+[
+  {
+    "id": "scenario-1-malicious",
+    "name": "Scenario 1: Credential Brute-Force & Exfiltration",
+    "label": "Scenario 1 — Malicious",
+    "expectedClassification": "Malicious",
+    "summary": "External brute-force login attempts targeting a corporate account, followed by successful authentication, local privilege escalation, and large outbound data transfer to an unknown external IP.",
+    "logs": [
+      {
+        "id": "LOG-001",
+        "timestamp": "2026-12-28T02:11:04Z",
+        "source": "firewall-edge-01",
+        "severity": "MEDIUM",
+        "message": "Inbound SSH/HTTPS traffic spike from external IP 185.220.101.47 (AS205100) to vpn-gw.corp.local:443 (142 packets/sec)."
+      },
+      {
+        "id": "LOG-002",
+        "timestamp": "2026-12-28T02:11:18Z",
+        "source": "idp-auth-01",
+        "severity": "HIGH",
+        "message": "Failed login attempt for user svc_deploy from src_ip=185.220.101.47 (reason=INVALID_PASSWORD, attempt=1)."
+      },
+      {
+        "id": "LOG-003",
+        "timestamp": "2026-12-28T02:11:42Z",
+        "source": "idp-auth-01",
+        "severity": "HIGH",
+        "message": "Multiple failed logins for user svc_deploy from src_ip=185.220.101.47 (47 failures in 24 seconds, user-agent=python-requests/2.31.0)."
+      },
+      {
+        "id": "LOG-004",
+        "timestamp": "2026-12-28T02:12:03Z",
+        "source": "idp-auth-01",
+        "severity": "CRITICAL",
+        "message": "Authentication SUCCESS for user svc_deploy from src_ip=185.220.101.47 (mfa_status=BYPASSED_LEGACY_TOKEN, geo=NL)."
+      },
+      {
+        "id": "LOG-005",
+        "timestamp": "2026-12-28T02:13:19Z",
+        "source": "edr-prod-app-04",
+        "severity": "HIGH",
+        "message": "Process spawned on host prod-app-04: /bin/bash -c 'id; whoami; sudo -l' by uid=1004 (svc_deploy), parent=sshd."
+      },
+      {
+        "id": "LOG-006",
+        "timestamp": "2026-12-28T02:14:07Z",
+        "source": "linux-auditd-04",
+        "severity": "CRITICAL",
+        "message": "Privilege escalation detected on prod-app-04: svc_deploy exploited sudoers wildcard entry to execute /usr/bin/python3 as root (euid=0)."
+      },
+      {
+        "id": "LOG-007",
+        "timestamp": "2026-12-28T02:14:51Z",
+        "source": "linux-auditd-04",
+        "severity": "HIGH",
+        "message": "Sensitive file read by root (session=svc_deploy): /etc/shadow and /opt/app/secrets/prod-db-credentials.env."
+      },
+      {
+        "id": "LOG-008",
+        "timestamp": "2026-12-28T02:16:12Z",
+        "source": "edr-prod-app-04",
+        "severity": "HIGH",
+        "message": "Archive utility executed: tar -czf /tmp/.cache_dump.tar.gz /var/lib/customer_exports/ (output_size=2.4GB)."
+      },
+      {
+        "id": "LOG-009",
+        "timestamp": "2026-12-28T02:17:05Z",
+        "source": "dns-resolver-02",
+        "severity": "MEDIUM",
+        "message": "Unusual DNS query from prod-app-04 for newly registered domain sync-node-84x.xyz (A -> 91.214.124.88, domain_age=2_days)."
+      },
+      {
+        "id": "LOG-010",
+        "timestamp": "2026-12-28T02:17:28Z",
+        "source": "firewall-edge-01",
+        "severity": "CRITICAL",
+        "message": "Large outbound TLS transfer from prod-app-04 (10.20.4.18) to external IP 91.214.124.88:443 (bytes_sent=2,576,980,377, duration=94s)."
+      },
+      {
+        "id": "LOG-011",
+        "timestamp": "2026-12-28T02:19:03Z",
+        "source": "edr-prod-app-04",
+        "severity": "HIGH",
+        "message": "File deleted to evade cleanup: rm -f /tmp/.cache_dump.tar.gz and bash history truncated for svc_deploy."
+      },
+      {
+        "id": "LOG-012",
+        "timestamp": "2026-12-28T02:19:40Z",
+        "source": "siem-correlator",
+        "severity": "INFO",
+        "message": "No approved IT change tickets or scheduled maintenance windows found for svc_deploy or host prod-app-04 on 2026-12-28."
+      }
+    ]
+  },
+  {
+    "id": "scenario-2-benign",
+    "name": "Scenario 2: High-Volume Backup & PowerShell Automation",
+    "label": "Scenario 2 — Likely Benign",
+    "expectedClassification": "Likely Benign",
+    "summary": "High-volume file enumeration and encoded PowerShell execution triggered an EDR alert, but logs show correlation with a signed nightly backup script and an approved IT change ticket.",
+    "logs": [
+      {
+        "id": "LOG-001",
+        "timestamp": "2026-12-28T01:00:02Z",
+        "source": "itsm-servicenow",
+        "severity": "INFO",
+        "message": "Approved Change Ticket CHG-0049182 active (window=2026-12-28T01:00:00Z to 03:30:00Z): Quarterly Veeam archive migration on filesrv-fin-02; approver=cab-infra-lead."
+      },
+      {
+        "id": "LOG-002",
+        "timestamp": "2026-12-28T01:00:15Z",
+        "source": "win-task-scheduler",
+        "severity": "INFO",
+        "message": "Scheduled task '\\CorpBackup\\FinanceArchiveSync' started on host filesrv-fin-02 under managed service account CORP\\svc_veeam_bkp (gMSA)."
+      },
+      {
+        "id": "LOG-003",
+        "timestamp": "2026-12-28T01:00:19Z",
+        "source": "edr-filesrv-fin-02",
+        "severity": "MEDIUM",
+        "message": "PowerShell execution detected on filesrv-fin-02: powershell.exe -NoProfile -NonInteractive -File C:\\Program Files\\CorpBackup\\Invoke-FinanceArchive.ps1 (signature=VALID_CORP_CODESIGN)."
+      },
+      {
+        "id": "LOG-004",
+        "timestamp": "2026-12-28T01:02:41Z",
+        "source": "edr-filesrv-fin-02",
+        "severity": "HIGH",
+        "message": "Anomaly alert: High-volume sequential read access by powershell.exe/Robocopy.exe across D:\\FinanceShares\\Q1-Q4_Ledgers\\ (18,420 files accessed in 120s)."
+      },
+      {
+        "id": "LOG-005",
+        "timestamp": "2026-12-28T01:04:09Z",
+        "source": "sysmon-filesrv-fin-02",
+        "severity": "LOW",
+        "message": "Compression utility invoked by CORP\\svc_veeam_bkp: 7z.exe a -t7z E:\\Staging\\CHG0049182_fin_archive.7z (script_hash=sha256:9f84b2...c10a, matches CMDB baseline)."
+      },
+      {
+        "id": "LOG-006",
+        "timestamp": "2026-12-28T01:09:55Z",
+        "source": "firewall-internal-01",
+        "severity": "INFO",
+        "message": "Internal SMB/TLS transfer from filesrv-fin-02 (10.10.8.22) to backup-vault-01.corp.local (10.10.99.10:6162, bytes_sent=14,820,411,904, external_egress=false)."
+      },
+      {
+        "id": "LOG-007",
+        "timestamp": "2026-12-28T01:12:30Z",
+        "source": "idp-auth-01",
+        "severity": "INFO",
+        "message": "Kerberos TGT renewal for CORP\\svc_veeam_bkp from 10.10.8.22 (interactive_logon=false, failed_attempts=0, mfa_policy=GMSA_MACHINE_BOUND)."
+      },
+      {
+        "id": "LOG-008",
+        "timestamp": "2026-12-28T01:18:44Z",
+        "source": "edr-filesrv-fin-02",
+        "severity": "INFO",
+        "message": "Backup integrity checksum verified and staging file E:\\Staging\\CHG0049182_fin_archive.7z removed by script post-hook."
+      },
+      {
+        "id": "LOG-009",
+        "timestamp": "2026-12-28T01:19:03Z",
+        "source": "itsm-servicenow",
+        "severity": "INFO",
+        "message": "Automated work note appended to CHG-0049182: Archive sync completed (18,420 files, 13.8 GiB, status=SUCCESS, checksum_verified=true)."
+      },
+      {
+        "id": "LOG-010",
+        "timestamp": "2026-12-28T01:19:10Z",
+        "source": "firewall-edge-01",
+        "severity": "INFO",
+        "message": "Zero outbound external connections initiated by filesrv-fin-02 during window 01:00:00Z to 01:20:00Z."
+      }
+    ]
+  },
+  {
+    "id": "scenario-3-insufficient",
+    "name": "Scenario 3: Unusual After-Hours Login (Sparse Telemetry)",
+    "label": "Scenario 3 — Insufficient Evidence",
+    "expectedClassification": "Insufficient Evidence",
+    "summary": "A single user account authenticated successfully outside normal working hours with no failed attempts, no VPN/MFA telemetry, and no endpoint or network logs available to confirm or rule out compromise.",
+    "logs": [
+      {
+        "id": "LOG-001",
+        "timestamp": "2026-12-28T03:42:11Z",
+        "source": "idp-auth-01",
+        "severity": "MEDIUM",
+        "message": "Successful SSO login for user elena.martinez (role=Senior_Data_Analyst, auth_method=PASSWORD_ONLY_LOGGED, normal_hours=08:00-18:00_EST)."
+      },
+      {
+        "id": "LOG-002",
+        "timestamp": "2026-12-28T03:42:11Z",
+        "source": "idp-auth-01",
+        "severity": "LOW",
+        "message": "Source IP metadata for session sess_7f31a9 is unavailable due to upstream reverse proxy header truncation (src_ip=UNKNOWN)."
+      },
+      {
+        "id": "LOG-003",
+        "timestamp": "2026-12-28T03:42:14Z",
+        "source": "siem-ingest-health",
+        "severity": "MEDIUM",
+        "message": "Telemetry gap detected: mfa-provider-feed, vpn-concentrator-01, and edr-workstation-agent collectors have not reported events since 2026-12-28T02:55:00Z."
+      },
+      {
+        "id": "LOG-004",
+        "timestamp": "2026-12-28T03:44:02Z",
+        "source": "app-portal-audit",
+        "severity": "INFO",
+        "message": "Session sess_7f31a9 (elena.martinez) opened dashboard /analytics/quarterly-summary (read_only=true, exports=0)."
+      },
+      {
+        "id": "LOG-005",
+        "timestamp": "2026-12-28T03:47:19Z",
+        "source": "idp-auth-01",
+        "severity": "INFO",
+        "message": "Session sess_7f31a9 logged out normally after 5m08s. No subsequent authentication events observed."
+      }
+    ]
+  }
+]
