@@ -174,7 +174,7 @@ export default function LogViewer({
                             event.stopPropagation();
                             onInvestigate();
                           }}
-                          className="cs-investigate-hover-btn pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-sm border border-cyan-300/75 bg-black/90 px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-cyan-100 opacity-0 shadow-[0_0_14px_rgba(103,232,249,0.45)] transition-all duration-200 ease-out group-hover:pointer-events-auto group-hover:opacity-100 focus:pointer-events-auto focus:opacity-100"
+                          className="glass-btn-accent cs-investigate-hover-btn pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-sm border border-cyan-300/75 bg-black/90 px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-cyan-100 opacity-0 shadow-[0_0_14px_rgba(103,232,249,0.45)] group-hover:pointer-events-auto group-hover:opacity-100 focus:pointer-events-auto focus:opacity-100"
                         >
                           <Play className="h-2.5 w-2.5 fill-current" />
                           Investigate

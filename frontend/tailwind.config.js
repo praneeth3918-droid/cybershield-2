@@ -4,7 +4,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        serif: ['"Instrument Serif"', "Georgia", "serif"],
+        display: ['"Plus Jakarta Sans"', '"Inter"', "system-ui", "sans-serif"],
+        serif: ['"Plus Jakarta Sans"', '"Inter"', "system-ui", "sans-serif"],
         sans: ['"Inter"', "system-ui", "-apple-system", "sans-serif"],
         mono: [
           '"JetBrains Mono"',

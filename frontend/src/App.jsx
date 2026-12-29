@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Activity,
   AlertCircle,
-  ChevronDown,
-  ChevronUp,
-  Crosshair,
+  Scale,
   Terminal,
-  X,
+  Users,
 } from "lucide-react";
 import TopBar from "./components/TopBar.jsx";
 import LogViewer from "./components/LogViewer.jsx";
@@ -18,12 +17,19 @@ import StatusFlashOverlay from "./components/StatusFlashOverlay.jsx";
 
 const CUSTOM_SCENARIO_ID = "custom-logs";
 
+const TABS = [
+  { id: "storyboard", label: "Storyboard", icon: Activity },
+  { id: "investigators", label: "Investigators", icon: Users },
+  { id: "verdict", label: "Verdict", icon: Scale },
+  { id: "logs", label: "Raw Logs", icon: Terminal },
+];
+
 export default function App() {
   const [presetScenarios, setPresetScenarios] = useState([]);
   const [customScenario, setCustomScenario] = useState(null);
   const [selectedScenarioId, setSelectedScenarioId] = useState("");
+  const [activeTab, setActiveTab] = useState("storyboard");
   const [highlightedLogId, setHighlightedLogId] = useState(null);
-  const [isLogsDrawerOpen, setIsLogsDrawerOpen] = useState(false);
   const [investigation, setInvestigation] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isInvestigating, setIsInvestigating] = useState(false);
@@ -31,7 +37,7 @@ export default function App() {
   const [failedStep, setFailedStep] = useState(null);
   const [pipelineErrorBadge, setPipelineErrorBadge] = useState("");
   const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
-  const [flashStatus, setFlashStatus] = useState(null); // null | "success" | "danger"
+  const [flashStatus, setFlashStatus] = useState(null);
   const [isFlashFading, setIsFlashFading] = useState(false);
   const [error, setError] = useState("");
   const stepTimersRef = useRef([]);
@@ -123,7 +129,7 @@ export default function App() {
       return;
     }
     setHighlightedLogId(logId);
-    setIsLogsDrawerOpen(true);
+    setActiveTab("logs");
   }
 
   function handleLoadCustomLogs({ logs, label }) {
@@ -144,6 +150,7 @@ export default function App() {
     setFailedStep(null);
     setPipelineErrorBadge("");
     setError("");
+    setActiveTab("storyboard");
   }
 
   async function runInvestigationForScenario(targetScenario) {
@@ -154,6 +161,7 @@ export default function App() {
 
     setSelectedScenarioId(targetScenario.id);
     setHighlightedLogId(null);
+    setActiveTab("investigators");
 
     try {
       setIsInvestigating(true);
@@ -204,6 +212,7 @@ export default function App() {
       clearStepTimers();
       setPipelineStep(4);
       setInvestigation(data);
+      setActiveTab("verdict");
       triggerStatusFlash("success");
     } catch (err) {
       clearStepTimers();
@@ -249,8 +258,7 @@ export default function App() {
   const logCount = selectedScenario?.logs?.length ?? 0;
 
   return (
-    <div className="flex min-h-screen flex-col bg-black text-white xl:h-screen xl:overflow-hidden">
-      {/* Top Bar (~56px) */}
+    <div className="min-h-screen bg-black text-white">
       <TopBar
         scenarios={allScenarios}
         selectedScenarioId={selectedScenarioId}
@@ -264,116 +272,131 @@ export default function App() {
         disabled={isLoading}
       />
 
-      {/* Main Command Center Workspace (locked 100vh on desktop 1280px+) */}
-      <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-3 px-4 py-3 sm:px-6 xl:min-h-0 xl:overflow-hidden">
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
+        {/* Floating Glass Tab Bar */}
+        <div className="flex justify-center">
+          <nav
+            role="tablist"
+            aria-label="Investigation views"
+            className="inline-flex flex-wrap justify-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1.5 shadow-xl backdrop-blur-xl"
+          >
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`glass-btn inline-flex items-center gap-2 rounded-full border px-4 py-2 font-display text-xs font-semibold tracking-tight sm:text-sm ${
+                    isActive
+                      ? "border-white/30 bg-white text-black shadow-lg shadow-white/10"
+                      : "border-transparent text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                  {tab.id === "logs" && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                        isActive
+                          ? "bg-black/10 text-black"
+                          : "bg-white/10 text-zinc-300"
+                      }`}
+                    >
+                      {logCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
         {error && !showPipelineBanner && (
-          <div className="flex shrink-0 items-center gap-2 rounded-sm border border-rose-500/50 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-200">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-            <span className="truncate">{error}</span>
+          <div className="flex items-center gap-2.5 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 backdrop-blur-xl">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+            <span>{error}</span>
           </div>
         )}
 
-        {/* Upper Strip (~110px): Horizontal Incident Flow Storyboard */}
-        <IncidentStoryboard
-          logs={selectedScenario?.logs ?? []}
-          highlightedLogId={highlightedLogId}
-          onSelectLog={handleFocusLog}
-          onInvestigate={handleInvestigate}
-          isInvestigating={isInvestigating}
-        />
-
-        {/* Live 3-Step Pipeline Execution (shown while running or on fault) */}
         {showPipelineBanner && (
-          <div className="shrink-0">
-            <PipelineProgress
-              activeStep={pipelineStep}
-              isRunning={isInvestigating}
-              failedStep={failedStep}
-              errorBadge={pipelineErrorBadge}
-              onRetry={handleInvestigate}
+          <PipelineProgress
+            activeStep={pipelineStep}
+            isRunning={isInvestigating}
+            failedStep={failedStep}
+            errorBadge={pipelineErrorBadge}
+            onRetry={handleInvestigate}
+          />
+        )}
+
+        {/* Active Tab View (Single-View Layout) */}
+        {activeTab === "storyboard" && (
+          <div
+            key="tab-storyboard"
+            className="cs-tab-enter rounded-2xl border border-white/10 bg-white/[0.04] p-2 backdrop-blur-xl"
+          >
+            <IncidentStoryboard
+              logs={selectedScenario?.logs ?? []}
+              highlightedLogId={highlightedLogId}
+              onSelectLog={handleFocusLog}
+              onInvestigate={handleInvestigate}
+              isInvestigating={isInvestigating}
             />
           </div>
         )}
 
-        {/* Main 3-Column Grid (35% / 35% / 30%) */}
-        <div className="grid flex-1 gap-3 md:grid-cols-2 xl:min-h-0 xl:grid-cols-[35fr_35fr_30fr]">
-          <InvestigatorCard
-            title="Threat Investigator"
-            variant="threat"
-            result={investigation?.threatInvestigator ?? null}
-            validation={investigation?.citationValidation?.threat ?? null}
-            highlightedLogId={highlightedLogId}
-            onSelectLog={handleFocusLog}
-          />
-          <InvestigatorCard
-            title="Counter Investigator"
-            variant="counter"
-            result={investigation?.counterInvestigator ?? null}
-            validation={investigation?.citationValidation?.counter ?? null}
-            highlightedLogId={highlightedLogId}
-            onSelectLog={handleFocusLog}
-          />
-          <div className="md:col-span-2 xl:col-span-1 xl:min-h-0">
+        {activeTab === "investigators" && (
+          <div
+            key="tab-investigators"
+            className="cs-tab-enter grid gap-5 lg:grid-cols-2"
+          >
+            <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl">
+              <InvestigatorCard
+                title="Threat Investigator"
+                variant="threat"
+                result={investigation?.threatInvestigator ?? null}
+                validation={investigation?.citationValidation?.threat ?? null}
+                highlightedLogId={highlightedLogId}
+                onSelectLog={handleFocusLog}
+              />
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl">
+              <InvestigatorCard
+                title="Counter Investigator"
+                variant="counter"
+                result={investigation?.counterInvestigator ?? null}
+                validation={investigation?.citationValidation?.counter ?? null}
+                highlightedLogId={highlightedLogId}
+                onSelectLog={handleFocusLog}
+              />
+            </div>
+          </div>
+        )}
+
+        {activeTab === "verdict" && (
+          <div key="tab-verdict">
             <AuditorPanel investigation={investigation} />
           </div>
-        </div>
-      </main>
+        )}
 
-      {/* Collapsible Bottom Drawer for Raw Security Logs (default collapsed) */}
-      <footer className="relative z-20 shrink-0 border-t border-[#262626] bg-[#050505]">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
-          <button
-            type="button"
-            onClick={() => setIsLogsDrawerOpen((prev) => !prev)}
-            aria-expanded={isLogsDrawerOpen}
-            className="flex h-10 flex-1 items-center gap-2.5 text-left transition hover:text-cyan-200"
+        {activeTab === "logs" && (
+          <div
+            key="tab-logs"
+            className="cs-tab-enter overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl"
           >
-            <Terminal className="h-3.5 w-3.5 text-cyan-300" />
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-200">
-              Raw Logs ({logCount})
-            </span>
-            {isLogsDrawerOpen ? (
-              <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
-            ) : (
-              <ChevronUp className="h-3.5 w-3.5 text-zinc-400" />
-            )}
-            <span className="hidden text-[10px] uppercase tracking-[0.14em] text-zinc-500 sm:inline">
-              {isLogsDrawerOpen ? "Click to collapse" : "Click to expand table"}
-            </span>
-          </button>
-
-          {highlightedLogId && (
-            <button
-              type="button"
-              onClick={() => handleFocusLog(null)}
-              className="inline-flex items-center gap-1 rounded-sm border border-cyan-300/60 bg-cyan-300/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-cyan-200 transition hover:bg-cyan-300/25"
-            >
-              <Crosshair className="h-3 w-3" />
-              Selected: {highlightedLogId}
-              <X className="h-3 w-3" />
-            </button>
-          )}
-        </div>
-
-        <div
-          className={`overflow-hidden border-t border-[#262626] transition-[height,opacity] duration-300 ease-out ${
-            isLogsDrawerOpen
-              ? "h-[260px] opacity-100"
-              : "h-0 border-t-0 opacity-0"
-          }`}
-        >
-          <div className="mx-auto h-full max-w-[1600px]">
             <LogViewer
               scenario={selectedScenario}
               highlightedLogId={highlightedLogId}
               onSelectLog={handleFocusLog}
               onInvestigate={handleInvestigate}
               isInvestigating={isInvestigating}
-              inDrawer
             />
           </div>
-        </div>
-      </footer>
+        )}
+      </main>
 
       <CustomLogsModal
         isOpen={isCustomModalOpen}

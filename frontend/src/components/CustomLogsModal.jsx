@@ -158,7 +158,7 @@ export default function CustomLogsModal({ isOpen, onClose, onLoadLogs }) {
             type="button"
             onClick={onClose}
             aria-label="Close custom logs modal"
-            className="rounded-sm border border-[#27272A] bg-black p-1.5 text-zinc-400 transition hover:border-zinc-500 hover:text-white"
+            className="glass-btn rounded-sm border border-[#27272A] bg-black p-1.5 text-zinc-400 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -170,7 +170,7 @@ export default function CustomLogsModal({ isOpen, onClose, onLoadLogs }) {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-sm border border-[#27272A] bg-black px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-zinc-200 transition hover:border-cyan-300/60 hover:text-cyan-200"
+                className="glass-btn inline-flex items-center gap-1.5 rounded-sm border border-[#27272A] bg-black px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-zinc-200 hover:text-cyan-200"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Upload .json
@@ -186,7 +186,7 @@ export default function CustomLogsModal({ isOpen, onClose, onLoadLogs }) {
               <button
                 type="button"
                 onClick={handleInsertSample}
-                className="inline-flex items-center gap-1.5 rounded-sm border border-cyan-300/40 bg-cyan-300/10 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-cyan-200 transition hover:bg-cyan-300/20"
+                className="glass-btn inline-flex items-center gap-1.5 rounded-sm border border-cyan-300/40 bg-cyan-300/10 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-cyan-200"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Insert Sample JSON
@@ -232,14 +232,14 @@ export default function CustomLogsModal({ isOpen, onClose, onLoadLogs }) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-sm border border-[#27272A] bg-black px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-300 transition hover:border-zinc-500 hover:text-white"
+            className="glass-btn rounded-sm border border-[#27272A] bg-black px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-300 hover:text-white"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleSubmit}
-            className="rounded-sm border border-white bg-white px-4 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-black transition hover:border-cyan-200 hover:bg-cyan-200"
+            className="glass-btn-accent rounded-sm border border-white bg-white px-4 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-black hover:border-cyan-200 hover:bg-cyan-200"
           >
             Load Custom Logs
           </button>

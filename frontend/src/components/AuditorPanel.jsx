@@ -15,23 +15,26 @@ import {
 const VERDICT_STYLES = {
   Malicious: {
     icon: ShieldAlert,
-    badge: "border-rose-500/60 bg-rose-500/15 text-rose-200",
-    summaryBorder: "border-rose-500/35 bg-rose-500/[0.06]",
+    badge: "border-rose-500/60 bg-rose-500/15 text-rose-100",
+    aura: "bg-rose-500/35",
+    summaryBorder: "border-rose-500/30 bg-rose-500/[0.06]",
   },
   "Likely Benign": {
     icon: ShieldCheck,
-    badge: "border-emerald-500/60 bg-emerald-500/15 text-emerald-200",
-    summaryBorder: "border-emerald-500/35 bg-emerald-500/[0.06]",
+    badge: "border-emerald-500/60 bg-emerald-500/15 text-emerald-100",
+    aura: "bg-emerald-500/35",
+    summaryBorder: "border-emerald-500/30 bg-emerald-500/[0.06]",
   },
   "Insufficient Evidence": {
     icon: HelpCircle,
-    badge: "border-amber-500/60 bg-amber-500/15 text-amber-200",
-    summaryBorder: "border-amber-500/35 bg-amber-500/[0.06]",
+    badge: "border-amber-500/60 bg-amber-500/15 text-amber-100",
+    aura: "bg-amber-500/35",
+    summaryBorder: "border-amber-500/30 bg-amber-500/[0.06]",
   },
 };
 
 export default function AuditorPanel({ investigation }) {
-  const [viewMode, setViewMode] = useState("simple");
+  const [viewMode, setViewMode] = useState("verdict");
 
   const auditor = investigation?.evidenceAuditor;
   const validation = investigation?.citationValidation;
@@ -74,235 +77,274 @@ export default function AuditorPanel({ investigation }) {
     : [];
 
   return (
-    <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-sm border border-[#262626] bg-[#0A0A0A]">
-      <div className="flex shrink-0 items-start justify-between gap-2 border-b border-[#262626] px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-cyan-300/35 bg-cyan-300/10 text-cyan-300">
+    <section className="cs-tab-enter overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl shadow-2xl shadow-black/40">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-300/35 bg-cyan-300/10 text-cyan-300">
             <Scale className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <h2 className="truncate font-serif text-lg font-normal leading-tight tracking-tight text-white">
-              Evidence Auditor
+            <h2 className="font-display text-xl font-semibold tracking-tight text-white">
+              Evidence Auditor Verdict
             </h2>
-            <p className="truncate text-[9px] font-medium uppercase tracking-[0.14em] text-zinc-400">
-              Final Adjudication
+            <p className="text-xs text-zinc-400">
+              Final adjudication verified deterministically against raw logs
             </p>
           </div>
         </div>
 
-        {auditor && (
-          <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] ${
-              hasGeminiAndGroq
-                ? "border-emerald-400/70 bg-emerald-500/15 text-emerald-200 shadow-[0_0_12px_rgba(34,197,94,0.3)]"
-                : hasSingleLive
-                  ? "border-cyan-300/60 bg-cyan-300/15 text-cyan-200"
-                  : "border-slate-700 bg-slate-900 text-slate-400"
-            }`}
-          >
+        <div className="flex flex-wrap items-center gap-2">
+          {auditor && (
             <span
-              className={`inline-block h-1.5 w-1.5 rounded-full ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] ${
                 hasGeminiAndGroq
-                  ? "animate-pulse bg-emerald-400"
+                  ? "border-emerald-400/70 bg-emerald-500/15 text-emerald-200 shadow-[0_0_16px_rgba(34,197,94,0.3)]"
                   : hasSingleLive
-                    ? "bg-cyan-300"
-                    : "bg-slate-500"
+                    ? "border-cyan-300/60 bg-cyan-300/15 text-cyan-200"
+                    : "border-white/15 bg-white/[0.04] text-zinc-300"
               }`}
-            />
-            {hasGeminiAndGroq
-              ? "LIVE · MULTI-MODEL"
-              : hasSingleLive
-                ? `LIVE · ${activeLiveProviders[0]}`
-                : "MOCK (BACKUP)"}
-          </span>
-        )}
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-        {auditor ? (
-          <>
-            {/* Verdict Badge + Validation Chip */}
-            <div className="flex flex-wrap items-center gap-2">
+            >
               <span
-                className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-bold uppercase tracking-[0.12em] ${verdictStyle.badge}`}
-              >
-                <VerdictIcon className="h-3.5 w-3.5" />
-                {auditor.verdict}
-              </span>
+                className={`inline-block h-1.5 w-1.5 rounded-full ${
+                  hasGeminiAndGroq
+                    ? "animate-pulse bg-emerald-400"
+                    : hasSingleLive
+                      ? "bg-cyan-300"
+                      : "bg-zinc-500"
+                }`}
+              />
+              {hasGeminiAndGroq
+                ? "LIVE · MULTI-MODEL (GEMINI + GROQ)"
+                : hasSingleLive
+                  ? `LIVE · ${activeLiveProviders[0]}`
+                  : "MOCK MODE (BACKUP)"}
+            </span>
+          )}
 
-              {validation && (
-                <span
-                  className={`inline-flex items-center gap-1 rounded-sm border px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${
-                    validation.allValid
-                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                      : "border-rose-500/60 bg-rose-500/20 text-rose-200"
-                  }`}
-                >
-                  {validation.allValid ? (
-                    <CheckCircle2 className="h-3 w-3" />
-                  ) : (
-                    <AlertOctagon className="h-3 w-3" />
-                  )}
-                  {validation.allValid
-                    ? "Valid"
-                    : `${invalidIds.length} Invalid`}
-                </span>
-              )}
-            </div>
-
-            {hasInvalidCitations && (
-              <div className="rounded-sm border border-rose-500/60 bg-rose-500/15 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-rose-200">
-                Flagged IDs: {invalidIds.join(", ")}
-              </div>
-            )}
-
-            {/* Citation Counts X/Y Valid */}
-            <div className="grid grid-cols-2 gap-2.5 rounded-sm border border-[#262626] bg-[#050505] p-2.5 font-mono text-xs">
-              <div>
-                <p className="font-sans text-[9px] font-medium uppercase tracking-[0.14em] text-zinc-500">
-                  Threat Citations
-                </p>
-                <p
-                  className={`mt-0.5 font-semibold ${
-                    validation.threat.invalidCount > 0
-                      ? "text-rose-300"
-                      : "text-emerald-300"
-                  }`}
-                >
-                  {validation.threat.verifiedCount}/
-                  {validation.threat.totalCited} valid
-                </p>
-              </div>
-              <div>
-                <p className="font-sans text-[9px] font-medium uppercase tracking-[0.14em] text-zinc-500">
-                  Counter Citations
-                </p>
-                <p
-                  className={`mt-0.5 font-semibold ${
-                    validation.counter.invalidCount > 0
-                      ? "text-rose-300"
-                      : "text-emerald-300"
-                  }`}
-                >
-                  {validation.counter.verifiedCount}/
-                  {validation.counter.totalCited} valid
-                </p>
-              </div>
-            </div>
-
-            {/* Simple View / Technical Toggle */}
+          {auditor && (
             <div
               role="tablist"
-              aria-label="Evidence Auditor detail level"
-              className="inline-flex w-fit rounded-sm border border-[#27272A] bg-black p-0.5"
+              aria-label="Evidence Auditor view"
+              className="inline-flex rounded-full border border-white/10 bg-black/50 p-1"
             >
               <button
                 type="button"
                 role="tab"
-                aria-selected={viewMode === "simple"}
-                onClick={() => setViewMode("simple")}
-                className={`inline-flex items-center gap-1 rounded-sm px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] transition ${
-                  viewMode === "simple"
-                    ? "bg-white text-black"
-                    : "text-zinc-400 hover:text-white"
+                aria-selected={viewMode === "verdict"}
+                onClick={() => setViewMode("verdict")}
+                className={`glass-btn inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-display text-[11px] font-semibold ${
+                  viewMode === "verdict"
+                    ? "border-white/30 bg-white text-black"
+                    : "border-transparent text-zinc-400 hover:text-white"
                 }`}
               >
-                <MessageSquareText className="h-3 w-3" />
-                Simple
+                <MessageSquareText className="h-3.5 w-3.5" />
+                Verdict
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={viewMode === "technical"}
                 onClick={() => setViewMode("technical")}
-                className={`inline-flex items-center gap-1 rounded-sm px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] transition ${
+                className={`glass-btn inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-display text-[11px] font-semibold ${
                   viewMode === "technical"
-                    ? "bg-white text-black"
-                    : "text-zinc-400 hover:text-white"
+                    ? "border-white/30 bg-white text-black"
+                    : "border-transparent text-zinc-400 hover:text-white"
                 }`}
               >
-                <Code2 className="h-3 w-3" />
+                <Code2 className="h-3.5 w-3.5" />
                 Technical
               </button>
             </div>
+          )}
+        </div>
+      </div>
 
-            {viewMode === "simple" ? (
-              <div className="space-y-3">
-                <div
-                  className={`rounded-sm border p-3.5 ${verdictStyle.summaryBorder}`}
-                >
-                  <p className="text-sm font-medium leading-relaxed text-white sm:text-[15px]">
-                    {auditor.plain_english_summary || auditor.reasoning}
-                  </p>
+      <div className="p-6">
+        {auditor ? (
+          viewMode === "verdict" ? (
+            <div className="space-y-5">
+              {/* Verdict Badge with Glowing Aura Pulse + Summary */}
+              <div className="cs-stagger-1 flex flex-wrap items-center justify-between gap-4">
+                <div className="relative inline-flex items-center">
+                  <span
+                    aria-hidden="true"
+                    className={`cs-verdict-aura pointer-events-none absolute -inset-2 rounded-full blur-xl ${verdictStyle.aura}`}
+                  />
+                  <span
+                    className={`relative inline-flex items-center gap-2.5 rounded-full border px-5 py-2 font-display text-base font-bold tracking-tight ${verdictStyle.badge}`}
+                  >
+                    <VerdictIcon className="h-5 w-5" />
+                    Verdict: {auditor.verdict}
+                  </span>
                 </div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-zinc-500">
-                  {contradictions.length} contradiction
-                  {contradictions.length === 1 ? "" : "s"} ·{" "}
-                  {missingEvidence.length} missing evidence item
-                  {missingEvidence.length === 1 ? "" : "s"}
+
+                {/* Citation Count Pill */}
+                <div className="cs-stagger-2 flex flex-wrap items-center gap-2">
+                  {validation && (
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] font-medium ${
+                        validation.allValid
+                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                          : "border-rose-500/60 bg-rose-500/20 text-rose-200"
+                      }`}
+                    >
+                      {validation.allValid ? (
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      ) : (
+                        <AlertOctagon className="h-3.5 w-3.5" />
+                      )}
+                      {validation.allValid
+                        ? "All Citations Valid"
+                        : `${invalidIds.length} Invalid ID${
+                            invalidIds.length === 1 ? "" : "s"
+                          }`}
+                    </span>
+                  )}
+
+                  <span className="rounded-full border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-[11px] text-zinc-200">
+                    Threat{" "}
+                    <span
+                      className={
+                        validation?.threat?.invalidCount > 0
+                          ? "text-rose-300"
+                          : "text-emerald-300"
+                      }
+                    >
+                      {validation?.threat?.verifiedCount ?? 0}/
+                      {validation?.threat?.totalCited ?? 0}
+                    </span>{" "}
+                    valid
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-[11px] text-zinc-200">
+                    Counter{" "}
+                    <span
+                      className={
+                        validation?.counter?.invalidCount > 0
+                          ? "text-rose-300"
+                          : "text-emerald-300"
+                      }
+                    >
+                      {validation?.counter?.verifiedCount ?? 0}/
+                      {validation?.counter?.totalCited ?? 0}
+                    </span>{" "}
+                    valid
+                  </span>
+                </div>
+              </div>
+
+              {hasInvalidCitations && (
+                <div className="rounded-xl border border-rose-500/50 bg-rose-500/15 px-4 py-2.5 font-mono text-xs text-rose-200">
+                  Flagged Invalid / Hallucinated IDs: {invalidIds.join(", ")}
+                </div>
+              )}
+
+              {/* Plain-English Verdict Summary */}
+              <div
+                className={`cs-stagger-1 rounded-2xl border p-5 ${verdictStyle.summaryBorder}`}
+              >
+                <p className="font-sans text-base font-medium leading-relaxed text-white sm:text-lg">
+                  {auditor.plain_english_summary || auditor.reasoning}
                 </p>
               </div>
-            ) : (
-              <div className="space-y-3">
-                <p className="rounded-sm border border-[#262626] bg-[#050505] p-3 text-xs leading-relaxed text-zinc-200">
+
+              {/* Contradictions & Missing Evidence Mini-Cards (ALWAYS visible in normal Verdict view) */}
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="cs-stagger-3 rounded-2xl border border-rose-500/25 bg-rose-500/[0.04] p-5 backdrop-blur-xl">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-rose-200">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-rose-500/35 bg-rose-500/15 text-rose-300">
+                        <GitCompareArrows className="h-3.5 w-3.5" />
+                      </span>
+                      Contradictions
+                    </h3>
+                    <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-200">
+                      {contradictions.length}
+                    </span>
+                  </div>
+                  {contradictions.length === 0 ? (
+                    <p className="text-sm text-zinc-400">
+                      No material contradictions flagged between the verified claims and raw logs.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2.5 text-sm leading-relaxed text-zinc-200">
+                      {contradictions.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5">
+                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="cs-stagger-4 rounded-2xl border border-amber-500/25 bg-amber-500/[0.04] p-5 backdrop-blur-xl">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-amber-200">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/35 bg-amber-500/15 text-amber-300">
+                        <SearchX className="h-3.5 w-3.5" />
+                      </span>
+                      Missing Evidence
+                    </h3>
+                    <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-200">
+                      {missingEvidence.length}
+                    </span>
+                  </div>
+                  {missingEvidence.length === 0 ? (
+                    <p className="text-sm text-zinc-400">
+                      No major missing telemetry or unverified gaps reported.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2.5 text-sm leading-relaxed text-zinc-200">
+                      {missingEvidence.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5">
+                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="cs-tab-enter space-y-4">
+              <div>
+                <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                  Technical Reasoning
+                </h3>
+                <p className="rounded-2xl border border-white/10 bg-black/40 p-4 text-sm leading-relaxed text-zinc-200">
                   {auditor.reasoning}
                 </p>
-
-                <div className="rounded-sm border border-[#262626] bg-[#050505] p-3">
-                  <h3 className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-rose-300">
-                    <GitCompareArrows className="h-3 w-3" />
-                    Contradictions ({contradictions.length})
-                  </h3>
-                  {contradictions.length === 0 ? (
-                    <p className="text-[11px] text-zinc-500">None flagged.</p>
-                  ) : (
-                    <ul className="space-y-1.5 text-[11px] leading-snug text-zinc-200">
-                      {contradictions.map((item, idx) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 bg-rose-400" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                <div className="rounded-sm border border-[#262626] bg-[#050505] p-3">
-                  <h3 className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-300">
-                    <SearchX className="h-3 w-3" />
-                    Missing Evidence ({missingEvidence.length})
-                  </h3>
-                  {missingEvidence.length === 0 ? (
-                    <p className="text-[11px] text-zinc-500">None reported.</p>
-                  ) : (
-                    <ul className="space-y-1.5 text-[11px] leading-snug text-zinc-200">
-                      {missingEvidence.map((item, idx) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 bg-amber-400" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
               </div>
-            )}
-          </>
-        ) : (
-          <div className="flex flex-1 flex-col justify-between gap-3 rounded-sm border border-dashed border-[#27272A] bg-[#050505] p-4">
-            <div className="space-y-1.5">
-              <p className="text-sm font-medium text-zinc-200">
-                Verdict pending investigation
-              </p>
-              <p className="text-xs leading-relaxed text-zinc-500">
-                Every cited log ID is deterministically verified in{" "}
-                <span className="font-mono text-zinc-400">/backend/validator.js</span>{" "}
-                before adjudication runs.
-              </p>
+
+              <div>
+                <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                  Deterministic Validator Trace &amp; Raw JSON
+                </h3>
+                <pre className="max-h-[420px] overflow-auto rounded-2xl border border-white/10 bg-black/60 p-4 font-mono text-xs leading-relaxed text-cyan-100/90">
+                  {JSON.stringify(
+                    {
+                      citationValidation: validation,
+                      evidenceAuditor: auditor,
+                    },
+                    null,
+                    2
+                  )}
+                </pre>
+              </div>
             </div>
-            <span className="w-fit rounded-sm border border-[#27272A] bg-black px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
-              Status: Idle
-            </span>
+          )
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/15 bg-black/30 px-6 py-16 text-center">
+            <Scale className="h-8 w-8 text-zinc-600" />
+            <p className="font-display text-base font-semibold text-zinc-200">
+              Verdict pending investigation
+            </p>
+            <p className="max-w-md text-sm text-zinc-500">
+              Click <span className="font-semibold text-white">Investigate</span>{" "}
+              in the top bar (or hover a Storyboard node / Raw Log row) to run the isolated dual-agent pipeline and deterministic validator.
+            </p>
           </div>
         )}
       </div>

@@ -405,6 +405,142 @@
   animation: cs-investigate-pulse 1.35s ease-in-out infinite;
 }
 
+/* Smooth tab view & Evidence Auditor entrance animations */
+@keyframes cs-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cs-verdict-aura {
+  0%,
+  100% {
+    opacity: 0.48;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+.cs-tab-enter {
+  animation: cs-fade-up 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cs-stagger-1 {
+  animation: cs-fade-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+
+.cs-stagger-2 {
+  animation: cs-fade-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+.cs-stagger-3 {
+  animation: cs-fade-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+}
+
+.cs-stagger-4 {
+  animation: cs-fade-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+}
+
+.cs-verdict-aura {
+  animation: cs-verdict-aura 2.8s ease-in-out infinite;
+}
+
+/* Apple-style Liquid Glass button hover pop + glow */
+.glass-btn {
+  position: relative;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.glass-btn > *,
+.glass-btn-accent > * {
+  position: relative;
+  z-index: 1;
+}
+
+.glass-btn::before,
+.glass-btn::after,
+.glass-btn-accent::before,
+.glass-btn-accent::after {
+  z-index: 0;
+  pointer-events: none;
+}
+
+.glass-btn:not(:disabled):hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: rgba(255, 255, 255, 0.38);
+  background-color: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  box-shadow:
+    0 8px 24px -6px rgba(56, 189, 248, 0.35),
+    0 0 16px rgba(255, 255, 255, 0.14),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+.glass-btn:not(:disabled):active {
+  transform: translateY(0px) scale(0.97);
+}
+
+.glass-btn-accent {
+  position: relative;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.glass-btn-accent:not(:disabled):hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: rgba(125, 211, 252, 0.75);
+  background-color: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  box-shadow:
+    0 10px 28px -6px rgba(56, 189, 248, 0.55),
+    0 0 20px rgba(99, 102, 241, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+}
+
+.glass-btn-accent:not(:disabled):active {
+  transform: translateY(0px) scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-tab-enter,
+  .cs-stagger-1,
+  .cs-stagger-2,
+  .cs-stagger-3,
+  .cs-stagger-4,
+  .cs-verdict-aura {
+    animation: none;
+  }
+  .glass-btn:not(:disabled):hover,
+  .glass-btn:not(:disabled):active,
+  .glass-btn-accent:not(:disabled):hover,
+  .glass-btn-accent:not(:disabled):active {
+    transform: none;
+  }
+}
+
 .cs-ring-pending {
   animation: cs-spin-slow 8s linear infinite;
   transform-origin: center;

@@ -110,7 +110,7 @@ export default function TopBar({
                 aria-expanded={pickerOpen}
                 onClick={() => setPickerOpen((prev) => !prev)}
                 disabled={disabled || scenarios.length === 0}
-                className="inline-flex max-w-[260px] items-center justify-between gap-2 rounded-sm border border-[#27272A] bg-black/90 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-white transition hover:border-cyan-300/60 focus:border-cyan-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                className="glass-btn inline-flex max-w-[260px] items-center justify-between gap-2 rounded-sm border border-[#27272A] bg-black/90 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-white focus:border-cyan-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span className="truncate">
                   {activeScenario?.label ||
@@ -123,27 +123,15 @@ export default function TopBar({
                   }`}
                 />
               </button>
-
-              {/* Inline hover-revealed INVESTIGATE pill next to picker */}
-              {activeScenario && !isInvestigating && (
-                <button
-                  type="button"
-                  onClick={onInvestigate}
-                  className="cs-investigate-hover-btn hidden items-center gap-1 rounded-sm border border-cyan-300/60 bg-cyan-300/15 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-cyan-100 opacity-0 group-hover:opacity-100 sm:inline-flex"
-                >
-                  <Play className="h-2.5 w-2.5 fill-current" />
-                  Investigate
-                </button>
-              )}
             </div>
 
             {pickerOpen && (
               <div
                 role="listbox"
-                className="absolute right-0 top-full z-50 mt-1.5 w-[330px] overflow-hidden rounded-sm border border-[#27272A] bg-[#0A0A0A] shadow-2xl shadow-black"
+                className="absolute right-0 top-full z-50 mt-1.5 w-[300px] overflow-hidden rounded-sm border border-[#27272A] bg-[#0A0A0A] shadow-2xl shadow-black"
               >
                 <div className="border-b border-[#262626] bg-black px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
-                  Hover any scenario to quick-investigate
+                  Select Scenario
                 </div>
                 <ul className="divide-y divide-[#1A1A1A]">
                   {scenarios.map((scenario) => {
@@ -151,7 +139,7 @@ export default function TopBar({
                     return (
                       <li
                         key={scenario.id}
-                        className={`group/item flex items-center justify-between gap-2 px-3 py-2.5 transition ${
+                        className={`transition ${
                           isSelected ? "bg-cyan-300/10" : "hover:bg-[#121212]"
                         }`}
                       >
@@ -161,7 +149,7 @@ export default function TopBar({
                             onSelectScenario(scenario.id);
                             setPickerOpen(false);
                           }}
-                          className="min-w-0 flex-1 text-left"
+                          className="w-full px-3 py-2.5 text-left"
                         >
                           <p
                             className={`truncate text-xs font-semibold ${
@@ -173,19 +161,6 @@ export default function TopBar({
                           <p className="truncate font-mono text-[10px] text-zinc-500">
                             {scenario.logs?.length ?? 0} logs
                           </p>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPickerOpen(false);
-                            onInvestigateScenario(scenario);
-                          }}
-                          disabled={isInvestigating}
-                          className="cs-investigate-hover-btn inline-flex shrink-0 items-center gap-1 rounded-sm border border-cyan-300/70 bg-cyan-300/15 px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-cyan-100 opacity-0 group-hover/item:opacity-100 focus:opacity-100 disabled:opacity-40"
-                        >
-                          <Play className="h-2.5 w-2.5 fill-current" />
-                          Investigate
                         </button>
                       </li>
                     );
@@ -199,10 +174,10 @@ export default function TopBar({
             type="button"
             onClick={onOpenCustomLogs}
             disabled={isInvestigating}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`glass-btn inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] disabled:cursor-not-allowed disabled:opacity-50 ${
               isCustomActive
-                ? "border-cyan-300 bg-cyan-300/15 text-cyan-200 hover:bg-cyan-300/25"
-                : "border-[#27272A] bg-black/90 text-zinc-200 hover:border-cyan-300/60 hover:text-cyan-200"
+                ? "border-cyan-300 bg-cyan-300/15 text-cyan-200"
+                : "border-[#27272A] bg-black/90 text-zinc-200"
             }`}
           >
             <FileJson2 className="h-3.5 w-3.5" />
@@ -222,7 +197,7 @@ export default function TopBar({
             type="button"
             onClick={onInvestigate}
             disabled={disabled || isInvestigating || !selectedScenarioId}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-white bg-white px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-black transition hover:border-cyan-200 hover:bg-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-300/60 disabled:cursor-not-allowed disabled:opacity-50"
+            className="glass-btn-accent inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-white bg-white px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-black hover:border-cyan-200 hover:bg-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-300/60 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isInvestigating ? (
               <>

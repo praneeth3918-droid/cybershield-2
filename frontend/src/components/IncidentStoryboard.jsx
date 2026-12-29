@@ -1,166 +1,157 @@
+import { useMemo, useState } from "react";
 import {
   Activity,
-  ChevronRight,
-  Database,
-  EyeOff,
-  FileArchive,
-  FileCheck2,
-  Globe,
-  KeyRound,
-  LogOut,
+  ChevronDown,
+  ChevronUp,
   Play,
-  Server,
-  ShieldAlert,
-  ShieldCheck,
-  Terminal,
-  Trash2,
 } from "lucide-react";
 
-function classifyLogEvent(log) {
-  const text = `${log.source ?? ""} ${log.message ?? ""}`.toLowerCase();
-  const severity = String(log.severity ?? "").toUpperCase();
+const KEY_SEVERITIES = new Set([
+  "warning",
+  "warn",
+  "suspicious",
+  "critical",
+  "malicious",
+  "error",
+  "high",
+  "medium",
+]);
 
-  const isBenignVerified =
-    severity === "INFO" &&
-    /(approved|change ticket|chg-|checksum verified|valid_corp_codesign|zero outbound|no subsequent|completed|scheduled task|kerberos tgt renewal)/.test(
-      text
-    );
+const CRITICAL_SEVERITIES = new Set(["critical", "malicious", "error"]);
 
-  if (/(brute|failed login|multiple failed|invalid_password)/.test(text)) {
-    return { Icon: KeyRound, label: "Brute-Force Attempt", isBenignVerified: false };
-  }
-  if (/(bypassed|authentication success|successful sso|successful login)/.test(text)) {
-    return { Icon: ShieldAlert, label: "Suspicious Login", isBenignVerified: false };
-  }
-  if (/(privilege escalation|sudoers|euid=0|as root)/.test(text)) {
-    return { Icon: ShieldAlert, label: "Privilege Escalation", isBenignVerified: false };
-  }
-  if (/(shadow|credentials|secrets|iam access key)/.test(text)) {
-    return { Icon: Database, label: "Credential Access", isBenignVerified: false };
-  }
-  if (/(archive|tar -czf|7z\.exe|compression)/.test(text)) {
-    return { Icon: FileArchive, label: "Data Archived", isBenignVerified: false };
-  }
-  if (/(large outbound|bytes_sent|exfiltrat)/.test(text)) {
+/**
+ * Stage 1 — Universal Normalizer
+ * Converts any log entry (built-in or custom JSON upload) into a uniform safe shape.
+ */
+function normalizeLogs(rawLogs) {
+  if (!Array.isArray(rawLogs)) return [];
+  return rawLogs.map((log, index) => {
+    const safe = log && typeof log === "object" ? log : {};
     return {
-      Icon: Globe,
-      label: /external_egress=false/.test(text)
-        ? "Internal Transfer"
-        : "Large Outbound Flow",
-      isBenignVerified: /external_egress=false/.test(text),
+      id: String(safe.id || safe.log_id || `LOG-${index + 1}`),
+      timestamp: String(safe.timestamp || safe.time || ""),
+      actor: String(
+        safe.source_ip || safe.ip || safe.src || safe.source || safe.user || "Unknown"
+      ),
+      action: String(
+        safe.event || safe.action || safe.message || safe.msg || "Event"
+      ),
+      severity: String(safe.severity || safe.level || "info").toLowerCase(),
     };
-  }
-  if (/(dns query|newly registered)/.test(text)) {
-    return { Icon: Globe, label: "Suspicious DNS Lookup", isBenignVerified: false };
-  }
-  if (/(deleted|rm -f|truncated)/.test(text)) {
-    return {
-      Icon: Trash2,
-      label: /checksum verified|post-hook/.test(text)
-        ? "Verified Cleanup"
-        : "Evidence Cleanup",
-      isBenignVerified: /checksum verified|post-hook/.test(text),
-    };
-  }
-  if (/(approved change ticket|work note appended|checksum verified)/.test(text)) {
-    return { Icon: FileCheck2, label: "Change Verified", isBenignVerified: true };
-  }
-  if (/(zero outbound external)/.test(text)) {
-    return { Icon: ShieldCheck, label: "No External Egress", isBenignVerified: true };
-  }
-  if (/(scheduled task)/.test(text)) {
-    return { Icon: FileCheck2, label: "Scheduled Backup", isBenignVerified: true };
-  }
-  if (/(powershell|\/bin\/bash|process spawned)/.test(text)) {
-    return { Icon: Terminal, label: "Script Execution", isBenignVerified: false };
-  }
-  if (/(high-volume|sequential read)/.test(text)) {
-    return { Icon: Database, label: "High-Volume Reads", isBenignVerified: false };
-  }
-  if (/(telemetry gap|not reported|unavailable|truncation)/.test(text)) {
-    return { Icon: EyeOff, label: "Telemetry Gap", isBenignVerified: false };
-  }
-  if (/(logged out)/.test(text)) {
-    return { Icon: LogOut, label: "Normal Logout", isBenignVerified: true };
-  }
-  if (/(read_only=true|opened dashboard)/.test(text)) {
-    return { Icon: Activity, label: "Read-Only View", isBenignVerified: true };
-  }
-  if (/(no approved it change|no approved change)/.test(text)) {
-    return { Icon: ShieldAlert, label: "No Change Ticket", isBenignVerified: false };
-  }
-  if (/(traffic spike|firewall)/.test(text)) {
-    return { Icon: Globe, label: "Network Spike", isBenignVerified: false };
-  }
-  if (/(kerberos|tgt)/.test(text)) {
-    return { Icon: KeyRound, label: "Service Auth Renewal", isBenignVerified: isBenignVerified };
-  }
-
-  // Fallback short label from first 3 words of message
-  const fallbackWords = String(log.message ?? "")
-    .replace(/[^a-zA-Z0-9\s-]/g, " ")
-    .trim()
-    .split(/\s+/)
-    .slice(0, 3)
-    .join(" ");
-
-  return {
-    Icon: Server,
-    label: fallbackWords || "Security Event",
-    isBenignVerified,
-  };
+  });
 }
 
-function getNodeStyles(severity, isBenignVerified, isSelected) {
-  if (isSelected) {
-    return {
-      card: "border-cyan-300 bg-cyan-300/12 shadow-[0_0_22px_rgba(103,232,249,0.28)]",
-      iconWrap: "border-cyan-300/60 bg-cyan-300/15 text-cyan-200",
-      pill: "border-cyan-300/70 bg-cyan-300/20 text-cyan-100",
-    };
+/**
+ * Stage 2 — Burst Grouper & Noise Filter
+ * Collapses consecutive repeated events with the same actor + action + severity
+ * into a single chapter item with count badge, timestamp range, and underlying logIds[].
+ */
+function buildStoryChapters(normalizedLogs) {
+  const chapters = [];
+
+  for (const log of normalizedLogs) {
+    const prev = chapters[chapters.length - 1];
+    const isSameBurst =
+      prev &&
+      prev.actor === log.actor &&
+      prev.action === log.action &&
+      prev.severity === log.severity;
+
+    if (isSameBurst) {
+      prev.count += 1;
+      prev.endTimestamp = log.timestamp || prev.endTimestamp;
+      prev.logIds.push(log.id);
+    } else {
+      chapters.push({
+        key: `${log.id}-${chapters.length}`,
+        actor: log.actor,
+        action: log.action,
+        severity: log.severity,
+        startTimestamp: log.timestamp,
+        endTimestamp: log.timestamp,
+        count: 1,
+        logIds: [log.id],
+      });
+    }
   }
 
-  const sev = String(severity ?? "").toUpperCase();
-  if (sev === "CRITICAL") {
-    return {
-      card: "border-rose-500/75 bg-[#0A0A0A] shadow-[0_0_16px_rgba(244,63,94,0.2)] hover:border-rose-400 hover:bg-rose-500/[0.06] hover:shadow-[0_0_22px_rgba(244,63,94,0.5)]",
-      iconWrap: "border-rose-500/45 bg-rose-500/12 text-rose-300",
-      pill: "border-rose-500/40 bg-rose-500/10 text-rose-200",
-      investigateBtn:
-        "border-rose-400/80 bg-black/90 text-rose-100 shadow-[0_0_14px_rgba(244,63,94,0.55)] hover:bg-rose-500/25",
-    };
+  const keyEvents = [];
+  const routineEvents = [];
+
+  for (const chapter of chapters) {
+    if (KEY_SEVERITIES.has(chapter.severity)) {
+      keyEvents.push(chapter);
+    } else {
+      routineEvents.push(chapter);
+    }
   }
-  if (sev === "HIGH" || sev === "MEDIUM") {
-    return {
-      card: "border-amber-500/55 bg-[#0A0A0A] hover:border-amber-400 hover:bg-amber-500/[0.06] hover:shadow-[0_0_22px_rgba(245,158,11,0.42)]",
-      iconWrap: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-      pill: "border-amber-500/35 bg-amber-500/10 text-amber-200",
-      investigateBtn:
-        "border-amber-400/80 bg-black/90 text-amber-100 shadow-[0_0_14px_rgba(245,158,11,0.5)] hover:bg-amber-500/25",
-    };
+
+  const actorCounts = new Map();
+  let criticalCount = 0;
+  for (const log of normalizedLogs) {
+    actorCounts.set(log.actor, (actorCounts.get(log.actor) || 0) + 1);
+    if (CRITICAL_SEVERITIES.has(log.severity)) {
+      criticalCount += 1;
+    }
   }
-  if (isBenignVerified) {
-    return {
-      card: "border-emerald-500/55 bg-[#0A0A0A] hover:border-emerald-400 hover:bg-emerald-500/[0.06] hover:shadow-[0_0_22px_rgba(34,197,94,0.42)]",
-      iconWrap: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-      pill: "border-emerald-500/35 bg-emerald-500/10 text-emerald-200",
-      investigateBtn:
-        "border-emerald-400/80 bg-black/90 text-emerald-100 shadow-[0_0_14px_rgba(34,197,94,0.5)] hover:bg-emerald-500/25",
-    };
+  let topActor = "—";
+  let maxCount = 0;
+  for (const [actor, count] of actorCounts.entries()) {
+    if (count > maxCount) {
+      maxCount = count;
+      topActor = actor;
+    }
   }
+
   return {
-    card: "border-[#27272A] bg-[#0A0A0A] hover:border-cyan-300/70 hover:bg-cyan-300/[0.05] hover:shadow-[0_0_20px_rgba(103,232,249,0.34)]",
-    iconWrap: "border-zinc-700 bg-black text-zinc-300",
-    pill: "border-zinc-700 bg-black text-zinc-300",
-    investigateBtn:
-      "border-cyan-300/80 bg-black/90 text-cyan-100 shadow-[0_0_14px_rgba(103,232,249,0.5)] hover:bg-cyan-300/25",
+    keyEvents,
+    routineEvents,
+    stats: {
+      totalRawLogs: normalizedLogs.length,
+      keyEventCount: keyEvents.length,
+      criticalCount,
+      topActor,
+    },
   };
 }
 
 function formatShortTime(iso) {
-  if (!iso) return "";
+  if (!iso) return "—";
   const match = String(iso).match(/T(\d{2}:\d{2}:\d{2})/);
   return match ? `${match[1]}Z` : String(iso);
+}
+
+function getTimeRange(start, end) {
+  const s = formatShortTime(start);
+  const e = formatShortTime(end);
+  return s === e || !end ? s : `${s} → ${e}`;
+}
+
+function getHeadline(action) {
+  const trimmed = String(action || "Event").trim();
+  return trimmed.length > 96 ? `${trimmed.slice(0, 93)}…` : trimmed;
+}
+
+function getSeverityVisuals(severity) {
+  if (CRITICAL_SEVERITIES.has(severity)) {
+    return {
+      dot: "bg-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.95)] ring-4 ring-rose-500/25",
+      pill: "border-rose-500/40 bg-rose-500/15 text-rose-200",
+      stripHover: "hover:border-rose-400/45",
+    };
+  }
+  if (KEY_SEVERITIES.has(severity)) {
+    return {
+      dot: "bg-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.75)] ring-4 ring-amber-500/15",
+      pill: "border-amber-500/40 bg-amber-500/15 text-amber-200",
+      stripHover: "hover:border-amber-400/40",
+    };
+  }
+  return {
+    dot: "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.65)] ring-4 ring-emerald-500/15",
+    pill: "border-emerald-500/35 bg-emerald-500/10 text-emerald-200",
+    stripHover: "hover:border-emerald-400/35",
+  };
 }
 
 export default function IncidentStoryboard({
@@ -170,116 +161,230 @@ export default function IncidentStoryboard({
   onInvestigate,
   isInvestigating,
 }) {
-  if (!Array.isArray(logs) || logs.length === 0) return null;
+  const [showRoutine, setShowRoutine] = useState(false);
+  const [expandedKeys, setExpandedKeys] = useState(() => new Set());
+
+  const { keyEvents, routineEvents, stats } = useMemo(() => {
+    const normalized = normalizeLogs(logs);
+    return buildStoryChapters(normalized);
+  }, [logs]);
+
+  if (!Array.isArray(logs) || logs.length === 0) {
+    return (
+      <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-10 text-center backdrop-blur-xl">
+        <Activity className="mx-auto mb-2 h-6 w-6 text-zinc-600" />
+        <p className="font-display text-sm font-medium text-zinc-400">
+          No logs loaded for the storyboard.
+        </p>
+      </section>
+    );
+  }
+
+  const visibleChapters = showRoutine
+    ? [...keyEvents, ...routineEvents]
+    : keyEvents.length > 0
+      ? keyEvents
+      : routineEvents;
+
+  const hiddenRoutineCount =
+    !showRoutine && keyEvents.length > 0 ? routineEvents.length : 0;
+
+  function toggleExpand(key) {
+    setExpandedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }
 
   return (
     <section
-      aria-label="Visual incident flow storyboard"
-      className="group/sb shrink-0 overflow-hidden rounded-sm border border-[#262626] bg-[#0A0A0A]"
+      aria-label="Vertical incident flow storyboard"
+      className="space-y-5 p-4 sm:p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#262626] px-4 py-1.5">
-        <div className="flex items-center gap-2">
-          <Activity className="h-3.5 w-3.5 text-cyan-300" />
-          <h2 className="font-serif text-base font-normal tracking-tight text-white">
-            Incident Flow Storyboard
+      {/* Narrative Summary Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-3.5 backdrop-blur-xl">
+        <div className="flex items-center gap-2.5">
+          <Activity className="h-4 w-4 text-cyan-300" />
+          <h2 className="font-display text-lg font-semibold tracking-tight text-white">
+            Incident Storyboard
           </h2>
-          <span className="rounded-sm border border-[#27272A] bg-black px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-            {logs.length} steps
-          </span>
         </div>
 
-        <div className="flex items-center gap-3">
-          {onInvestigate && !isInvestigating && (
-            <button
-              type="button"
-              onClick={onInvestigate}
-              className="cs-investigate-hover-btn inline-flex items-center gap-1 rounded-sm border border-cyan-300/70 bg-cyan-300/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-cyan-100 opacity-0 group-hover/sb:opacity-100 focus:opacity-100"
-            >
-              <Play className="h-2.5 w-2.5 fill-current" />
-              Investigate
-            </button>
-          )}
-          <span className="hidden text-[10px] uppercase tracking-[0.14em] text-zinc-500 sm:inline">
-            Click node to inspect log
+        <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
+          <span className="rounded-full border border-white/10 bg-black/40 px-3 py-1 text-zinc-200">
+            <span className="text-white">{stats.totalRawLogs}</span> raw logs
+          </span>
+          <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-amber-200">
+            {stats.keyEventCount} key events
+          </span>
+          <span className="rounded-full border border-rose-500/35 bg-rose-500/10 px-3 py-1 text-rose-200">
+            {stats.criticalCount} critical pivots
+          </span>
+          <span className="max-w-[220px] truncate rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1 text-cyan-200">
+            Top: {stats.topActor}
           </span>
         </div>
       </div>
 
-      <div className="overflow-x-auto px-4 py-2.5">
-        <div className="flex w-max items-center gap-1.5">
-          {logs.map((log, index) => {
-            const { Icon, label, isBenignVerified } = classifyLogEvent(log);
-            const isSelected = highlightedLogId === log.id;
-            const styles = getNodeStyles(
-              log.severity,
-              isBenignVerified,
-              isSelected
-            );
+      {/* Vertical Spine Timeline */}
+      <div className="relative flex flex-col gap-4 pl-8">
+        <div
+          aria-hidden="true"
+          className="absolute bottom-2 left-3 top-2 w-px bg-gradient-to-b from-white/5 via-white/25 to-white/5"
+        />
 
-            return (
-              <div key={log.id} className="flex items-center gap-1.5">
-                <div className="group relative">
-                  <button
-                    type="button"
-                    onClick={() => onSelectLog(log.id)}
-                    className={`flex w-[148px] shrink-0 flex-col gap-1.5 rounded-sm border px-2.5 py-2 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 ${styles.card}`}
-                  >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border ${styles.iconWrap}`}
-                      >
-                        <Icon className="h-3 w-3" />
+        {visibleChapters.map((chapter) => {
+          const visuals = getSeverityVisuals(chapter.severity);
+          const isGrouped = chapter.count > 1;
+          const isExpanded = expandedKeys.has(chapter.key);
+          const isHighlighted = chapter.logIds.includes(highlightedLogId);
+
+          return (
+            <div key={chapter.key} className="group relative">
+              {/* Severity Dot on Vertical Spine */}
+              <span
+                aria-hidden="true"
+                className={`absolute -left-[25px] top-5 h-2.5 w-2.5 rounded-full ${visuals.dot}`}
+              />
+
+              {/* Frosted Glass Timeline Strip */}
+              <div
+                onClick={() => {
+                  if (isGrouped) {
+                    toggleExpand(chapter.key);
+                  } else {
+                    onSelectLog(chapter.logIds[0]);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    if (isGrouped) {
+                      toggleExpand(chapter.key);
+                    } else {
+                      onSelectLog(chapter.logIds[0]);
+                    }
+                  }
+                }}
+                className={`cursor-pointer rounded-xl border bg-white/[0.04] px-5 py-3.5 backdrop-blur-xl transition-all duration-200 ease-out ${
+                  isHighlighted
+                    ? "border-cyan-300/70 bg-cyan-300/[0.08] shadow-[0_0_20px_rgba(103,232,249,0.22)]"
+                    : `border-white/10 ${visuals.stripHover}`
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[11px] text-zinc-400">
+                        {getTimeRange(
+                          chapter.startTimestamp,
+                          chapter.endTimestamp
+                        )}
                       </span>
                       <span
-                        className={`rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-semibold ${styles.pill}`}
+                        className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider ${visuals.pill}`}
                       >
-                        {log.id}
+                        {chapter.severity}
+                      </span>
+                      {isGrouped && (
+                        <span className="rounded-full border border-cyan-300/35 bg-cyan-300/10 px-2 py-0.5 font-mono text-[10px] font-medium text-cyan-200">
+                          ×{chapter.count}
+                        </span>
+                      )}
+                      <span className="rounded-md border border-white/10 bg-black/50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
+                        {isGrouped
+                          ? `${chapter.logIds[0]}..${chapter.logIds[chapter.logIds.length - 1]}`
+                          : chapter.logIds[0]}
+                      </span>
+                      <span className="truncate font-mono text-[10px] text-zinc-500">
+                        {chapter.actor}
                       </span>
                     </div>
 
-                    <p className="truncate text-[11px] font-semibold leading-tight text-white">
-                      {label}
+                    <p className="font-display text-sm font-semibold leading-snug text-white sm:text-[15px]">
+                      {getHeadline(chapter.action)}
                     </p>
+                  </div>
 
-                    <div className="flex items-center justify-between gap-1 font-mono text-[9px] text-zinc-500">
-                      <span>{formatShortTime(log.timestamp)}</span>
-                      <span className="truncate uppercase">
-                        {isBenignVerified ? "VERIFIED" : log.severity}
-                      </span>
-                    </div>
-                  </button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {onInvestigate && !isInvestigating && (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onInvestigate();
+                        }}
+                        className="glass-btn-accent pointer-events-none inline-flex items-center gap-1 rounded-full border border-cyan-300/70 bg-slate-900/80 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-cyan-100 opacity-0 transition-opacity duration-200 group-hover:pointer-events-auto group-hover:opacity-100 focus:pointer-events-auto focus:opacity-100"
+                      >
+                        <Play className="h-2.5 w-2.5 fill-current" />
+                        <span>Investigate</span>
+                      </button>
+                    )}
 
-                  {onInvestigate && !isInvestigating && (
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onInvestigate();
-                      }}
-                      className={`cs-investigate-hover-btn pointer-events-none absolute inset-x-2 bottom-1.5 z-10 inline-flex items-center justify-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.12em] opacity-0 backdrop-blur-sm transition-all duration-200 ease-out group-hover:pointer-events-auto group-hover:opacity-100 focus:pointer-events-auto focus:opacity-100 ${
-                        styles.investigateBtn ||
-                        "border-cyan-300/80 bg-black/90 text-cyan-100 shadow-[0_0_14px_rgba(103,232,249,0.5)]"
-                      }`}
-                    >
-                      <Play className="h-2 w-2 fill-current" />
-                      Investigate
-                    </button>
-                  )}
+                    {isGrouped &&
+                      (isExpanded ? (
+                        <ChevronUp className="h-4 w-4 text-zinc-400" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 text-zinc-400" />
+                      ))}
+                  </div>
                 </div>
 
-                {index < logs.length - 1 && (
-                  <div
-                    className="flex items-center text-cyan-300/50"
-                    aria-hidden="true"
-                  >
-                    <span className="h-px w-2 bg-gradient-to-r from-zinc-700 to-cyan-300/60" />
-                    <ChevronRight className="-ml-1 h-3 w-3 drop-shadow-[0_0_6px_rgba(103,232,249,0.55)]" />
+                {/* Expanded Underlying logIds[] for Grouped Bursts */}
+                {isGrouped && isExpanded && (
+                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-white/10 pt-3">
+                    {chapter.logIds.map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onSelectLog(id);
+                        }}
+                        className={`glass-btn rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${
+                          highlightedLogId === id
+                            ? "border-cyan-300 bg-cyan-300/20 text-cyan-100"
+                            : "border-white/15 bg-black/50 text-zinc-200"
+                        }`}
+                      >
+                        <span>{id}</span>
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
-            );
-          })}
-        </div>
+            </div>
+          );
+        })}
+
+        {/* Quiet Collapse Toggle for Routine Events */}
+        {hiddenRoutineCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowRoutine(true)}
+            className="w-fit rounded-full border border-white/10 bg-white/[0.03] px-4 py-1.5 font-mono text-[11px] text-zinc-400 transition hover:border-white/25 hover:text-zinc-200"
+          >
+            + {hiddenRoutineCount} routine event
+            {hiddenRoutineCount === 1 ? "" : "s"} hidden — Show all
+          </button>
+        )}
+
+        {showRoutine && keyEvents.length > 0 && routineEvents.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowRoutine(false)}
+            className="w-fit rounded-full border border-white/10 bg-white/[0.03] px-4 py-1.5 font-mono text-[11px] text-zinc-400 transition hover:border-white/25 hover:text-zinc-200"
+          >
+            Hide routine events ({routineEvents.length})
+          </button>
+        )}
       </div>
     </section>
   );
