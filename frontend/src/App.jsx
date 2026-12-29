@@ -14,6 +14,7 @@ import AuditorPanel from "./components/AuditorPanel.jsx";
 import CustomLogsModal from "./components/CustomLogsModal.jsx";
 import PipelineProgress from "./components/PipelineProgress.jsx";
 import StatusFlashOverlay from "./components/StatusFlashOverlay.jsx";
+const API_URL = import.meta.env.VITE_API_URL || "";
 
 const CUSTOM_SCENARIO_ID = "custom-logs";
 
@@ -75,7 +76,7 @@ export default function App() {
       try {
         setIsLoading(true);
         setError("");
-        const response = await fetch("/api/scenarios");
+        const response = await fetch(`${API_URL}/api/scenarios`)
         if (!response.ok) {
           throw new Error(`Backend returned HTTP ${response.status}`);
         }
@@ -186,7 +187,7 @@ export default function App() {
           ? { customLogs: targetScenario.logs }
           : { scenarioId: targetScenario.id };
 
-      const fetchPromise = fetch("/api/investigate", {
+      const fetchPromise = fetch(`${API_URL}/api/scenarios`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
