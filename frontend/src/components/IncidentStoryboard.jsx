@@ -133,24 +133,40 @@ function getHeadline(action) {
 }
 
 function getSeverityVisuals(severity) {
-  if (CRITICAL_SEVERITIES.has(severity)) {
+  const sev = String(severity || "info").toLowerCase();
+  if (CRITICAL_SEVERITIES.has(sev)) {
     return {
       dot: "bg-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.95)] ring-4 ring-rose-500/25",
       pill: "border-rose-500/40 bg-rose-500/15 text-rose-200",
       stripHover: "hover:border-rose-400/45",
+      investigateBtn:
+        "border-red-500/45 bg-red-950/60 text-red-200 hover:border-red-500/70 hover:bg-red-500/20 hover:text-red-100 hover:shadow-[0_0_20px_rgba(239,68,68,0.45)]",
     };
   }
-  if (KEY_SEVERITIES.has(severity)) {
+  if (sev === "high") {
+    return {
+      dot: "bg-orange-400 shadow-[0_0_10px_rgba(249,115,22,0.8)] ring-4 ring-orange-500/20",
+      pill: "border-orange-500/40 bg-orange-500/15 text-orange-200",
+      stripHover: "hover:border-orange-400/40",
+      investigateBtn:
+        "border-orange-500/45 bg-orange-950/60 text-orange-200 hover:border-orange-500/70 hover:bg-orange-500/20 hover:text-orange-100 hover:shadow-[0_0_20px_rgba(249,115,22,0.45)]",
+    };
+  }
+  if (sev === "medium" || sev === "warning" || sev === "warn" || sev === "suspicious") {
     return {
       dot: "bg-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.75)] ring-4 ring-amber-500/15",
       pill: "border-amber-500/40 bg-amber-500/15 text-amber-200",
       stripHover: "hover:border-amber-400/40",
+      investigateBtn:
+        "border-amber-400/45 bg-amber-950/60 text-amber-200 hover:border-amber-400/70 hover:bg-amber-400/20 hover:text-amber-100 hover:shadow-[0_0_18px_rgba(251,191,36,0.4)]",
     };
   }
   return {
     dot: "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.65)] ring-4 ring-emerald-500/15",
     pill: "border-emerald-500/35 bg-emerald-500/10 text-emerald-200",
     stripHover: "hover:border-emerald-400/35",
+    investigateBtn:
+      "border-emerald-400/40 bg-emerald-950/60 text-emerald-200 hover:border-emerald-400/60 hover:bg-emerald-500/15 hover:text-emerald-100 hover:shadow-[0_0_18px_rgba(16,185,129,0.3)]",
   };
 }
 
@@ -321,7 +337,7 @@ export default function IncidentStoryboard({
                           event.stopPropagation();
                           onInvestigate();
                         }}
-                        className="glass-btn-accent pointer-events-none inline-flex items-center gap-1 rounded-full border border-cyan-300/70 bg-slate-900/80 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-cyan-100 opacity-0 transition-opacity duration-200 group-hover:pointer-events-auto group-hover:opacity-100 focus:pointer-events-auto focus:opacity-100"
+                        className={`pointer-events-none inline-flex items-center gap-1 rounded-full border px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] opacity-0 backdrop-blur-md transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.03] active:translate-y-0 active:scale-[0.97] group-hover:pointer-events-auto group-hover:opacity-100 focus:pointer-events-auto focus:opacity-100 ${visuals.investigateBtn}`}
                       >
                         <Play className="h-2.5 w-2.5 fill-current" />
                         <span>Investigate</span>

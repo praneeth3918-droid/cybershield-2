@@ -14,6 +14,8 @@ import AuditorPanel from "./components/AuditorPanel.jsx";
 import CustomLogsModal from "./components/CustomLogsModal.jsx";
 import PipelineProgress from "./components/PipelineProgress.jsx";
 import StatusFlashOverlay from "./components/StatusFlashOverlay.jsx";
+import WeighingScaleTransition from "./components/WeighingScaleTransition.jsx";
+import BinaryMatrixPreloader from "./components/BinaryMatrixPreloader.jsx";
 const API_URL = import.meta.env.VITE_API_URL || "";
 
 const CUSTOM_SCENARIO_ID = "custom-logs";
@@ -40,9 +42,20 @@ export default function App() {
   const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
   const [flashStatus, setFlashStatus] = useState(null);
   const [isFlashFading, setIsFlashFading] = useState(false);
+  const [isWeighing, setIsWeighing] = useState(false);
+  const [showPreloader, setShowPreloader] = useState(true);
   const [error, setError] = useState("");
   const stepTimersRef = useRef([]);
   const flashTimersRef = useRef([]);
+  const weighTimerRef = useRef(null);
+
+  function clearWeighTimer() {
+    if (weighTimerRef.current) {
+      window.clearTimeout(weighTimerRef.current);
+      weighTimerRef.current = null;
+    }
+    setIsWeighing(false);
+  }
 
   function clearStepTimers() {
     stepTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
@@ -102,6 +115,7 @@ export default function App() {
       isMounted = false;
       clearStepTimers();
       clearFlashTimers();
+      clearWeighTimer();
     };
   }, []);
 
@@ -115,6 +129,7 @@ export default function App() {
   function handleSelectScenario(nextId) {
     clearStepTimers();
     clearFlashTimers();
+    clearWeighTimer();
     setSelectedScenarioId(nextId);
     setHighlightedLogId(null);
     setInvestigation(null);
@@ -136,6 +151,7 @@ export default function App() {
   function handleLoadCustomLogs({ logs, label }) {
     clearStepTimers();
     clearFlashTimers();
+    clearWeighTimer();
     const nextCustom = {
       id: CUSTOM_SCENARIO_ID,
       label,
@@ -158,6 +174,7 @@ export default function App() {
     if (!targetScenario) return;
     clearStepTimers();
     clearFlashTimers();
+    clearWeighTimer();
     let currentStep = 1;
 
     setSelectedScenarioId(targetScenario.id);
@@ -187,7 +204,7 @@ export default function App() {
           ? { customLogs: targetScenario.logs }
           : { scenarioId: targetScenario.id };
 
-      const fetchPromise = fetch(`${API_URL}/api/scenarios`), {
+      const fetchPromise = fetch(`${API_URL}/api/investigate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -213,8 +230,13 @@ export default function App() {
       clearStepTimers();
       setPipelineStep(4);
       setInvestigation(data);
-      setActiveTab("verdict");
       triggerStatusFlash("success");
+      setIsWeighing(true);
+      setActiveTab("verdict");
+      weighTimerRef.current = window.setTimeout(() => {
+        setIsWeighing(false);
+        weighTimerRef.current = null;
+      }, 1950);
     } catch (err) {
       clearStepTimers();
       const msg = String(err.message || "");
@@ -360,6 +382,7 @@ export default function App() {
                 variant="threat"
                 result={investigation?.threatInvestigator ?? null}
                 validation={investigation?.citationValidation?.threat ?? null}
+                isAnalyzing={isInvestigating && pipelineStep === 1}
                 highlightedLogId={highlightedLogId}
                 onSelectLog={handleFocusLog}
               />
@@ -370,6 +393,7 @@ export default function App() {
                 variant="counter"
                 result={investigation?.counterInvestigator ?? null}
                 validation={investigation?.citationValidation?.counter ?? null}
+                isAnalyzing={isInvestigating && pipelineStep === 1}
                 highlightedLogId={highlightedLogId}
                 onSelectLog={handleFocusLog}
               />
@@ -378,8 +402,86 @@ export default function App() {
         )}
 
         {activeTab === "verdict" && (
-          <div key="tab-verdict">
-            <AuditorPanel investigation={investigation} />
+          <div key="tab-verdict" className="space-y-5">
+            {isWeighing && investigation ? (
+              <WeighingScaleTransition
+                verdict={investigation.evidenceAuditor?.verdict}
+              />
+            ) : (
+              <>
+                <AuditorPanel investigation={investigation} />
+
+                {investigation && (
+                  <section className="cs-tab-enter rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-display text-base font-semibold text-white">
+                        Threat vs. Counter Findings
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("investigators")}
+                        className="glass-btn rounded-full border border-white/15 bg-black/40 px-3.5 py-1 font-display text-xs font-semibold text-zinc-200"
+                      >
+                        <span>Open Full Investigators View</span>
+                      </button>
+                    </div>
+
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {[
+                        {
+                          label: "Threat Investigator",
+                          data: investigation.threatInvestigator,
+                          border: "border-rose-500/25 bg-rose-500/[0.04]",
+                          tag: "text-rose-300",
+                        },
+                        {
+                          label: "Counter Investigator",
+                          data: investigation.counterInvestigator,
+                          border: "border-emerald-500/25 bg-emerald-500/[0.04]",
+                          tag: "text-emerald-300",
+                        },
+                      ].map((side) => {
+                        const firstClaim = side.data?.claims?.[0];
+                        return (
+                          <div
+                            key={side.label}
+                            className={`rounded-xl border p-4 ${side.border}`}
+                          >
+                            <div className="mb-2 flex items-center justify-between gap-2">
+                              <span
+                                className={`font-display text-xs font-semibold uppercase tracking-wider ${side.tag}`}
+                              >
+                                {side.label}
+                              </span>
+                              <span className="rounded-full border border-white/10 bg-black/40 px-2 py-0.5 font-mono text-[10px] text-zinc-300">
+                                {side.data?.confidence || "Low"} Conf.
+                              </span>
+                            </div>
+                            <p className="text-sm font-medium leading-snug text-white">
+                              {side.data?.headline || side.data?.summary || ""}
+                            </p>
+                            {firstClaim?.cited_log_ids?.length > 0 && (
+                              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                {firstClaim.cited_log_ids.map((id) => (
+                                  <button
+                                    key={id}
+                                    type="button"
+                                    onClick={() => handleFocusLog(id)}
+                                    className="rounded-md border border-white/15 bg-black/50 px-2 py-0.5 font-mono text-[10px] text-zinc-200 transition hover:border-cyan-300/60 hover:text-cyan-200"
+                                  >
+                                    {id}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+              </>
+            )}
           </div>
         )}
 
@@ -406,6 +508,10 @@ export default function App() {
       />
 
       <StatusFlashOverlay status={flashStatus} isFading={isFlashFading} />
+
+      {showPreloader && (
+        <BinaryMatrixPreloader onDone={() => setShowPreloader(false)} />
+      )}
     </div>
   );
 }

@@ -34,7 +34,7 @@
 
 .halftone-banner {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   background-color: #050505;
 }
 
@@ -451,6 +451,101 @@
 
 .cs-verdict-aura {
   animation: cs-verdict-aura 2.8s ease-in-out infinite;
+}
+
+/* Weighing Scale balance transition before Verdict card */
+@keyframes cs-scale-malicious {
+  0% { transform: rotate(0deg); }
+  22% { transform: rotate(-9deg); }
+  45% { transform: rotate(7deg); }
+  70% { transform: rotate(-11deg); }
+  100% { transform: rotate(-10deg); }
+}
+
+@keyframes cs-scale-benign {
+  0% { transform: rotate(0deg); }
+  22% { transform: rotate(-8deg); }
+  45% { transform: rotate(9deg); }
+  70% { transform: rotate(11deg); }
+  100% { transform: rotate(10deg); }
+}
+
+@keyframes cs-scale-insufficient {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(-7deg); }
+  52% { transform: rotate(7deg); }
+  78% { transform: rotate(-2.5deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.cs-scale-beam-malicious {
+  transform-origin: 120px 44px;
+  animation: cs-scale-malicious 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cs-scale-beam-benign {
+  transform-origin: 120px 44px;
+  animation: cs-scale-benign 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cs-scale-beam-insufficient {
+  transform-origin: 120px 44px;
+  animation: cs-scale-insufficient 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Pure CSS 3D rotating wireframe glass core cube */
+@keyframes cs-cube-rotate {
+  0% {
+    transform: rotateX(-20deg) rotateY(0deg);
+  }
+  50% {
+    transform: rotateX(18deg) rotateY(180deg);
+  }
+  100% {
+    transform: rotateX(-20deg) rotateY(360deg);
+  }
+}
+
+@keyframes cs-core-pulse {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+}
+
+.cs-cube {
+  animation: cs-cube-rotate 10s linear infinite;
+}
+
+.cs-core-orb {
+  animation: cs-core-pulse 2.2s ease-in-out infinite;
+}
+
+/* Subtle dark card rim hover polish */
+.cs-card-polish {
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.28s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cs-card-polish:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow:
+    0 12px 32px -12px rgba(0, 0, 0, 0.7),
+    0 0 22px -6px rgba(56, 189, 248, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-cube,
+  .cs-core-orb {
+    animation: none;
+  }
 }
 
 /* Apple-style Liquid Glass button hover pop + glow */

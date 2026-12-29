@@ -6,6 +6,73 @@ import {
   Loader2,
   FileJson2,
 } from "lucide-react";
+import WireframeWaveCanvas from "./WireframeWaveCanvas.jsx";
+import GlassCoreCube from "./GlassCoreCube.jsx";
+
+const CRITICALITY_STYLES = {
+  critical: {
+    investigateHover:
+      "hover:border-red-500/60 hover:bg-red-500/20 hover:text-red-100 hover:shadow-[0_0_20px_rgba(239,68,68,0.35)]",
+    optionHover:
+      "hover:bg-red-500/15 hover:border-l-red-500 hover:text-red-100",
+    activeOption: "bg-red-500/15 border-l-red-500 text-red-100",
+  },
+  medium: {
+    investigateHover:
+      "hover:border-orange-500/60 hover:bg-orange-500/20 hover:text-orange-100 hover:shadow-[0_0_20px_rgba(249,115,22,0.35)]",
+    optionHover:
+      "hover:bg-amber-400/15 hover:border-l-amber-400 hover:text-amber-100",
+    activeOption: "bg-amber-400/15 border-l-amber-400 text-amber-100",
+  },
+  low: {
+    investigateHover:
+      "hover:border-emerald-500/50 hover:bg-emerald-500/15 hover:text-emerald-100 hover:shadow-[0_0_18px_rgba(16,185,129,0.28)]",
+    optionHover:
+      "hover:bg-emerald-500/15 hover:border-l-emerald-400 hover:text-emerald-100",
+    activeOption: "bg-emerald-500/15 border-l-emerald-400 text-emerald-100",
+  },
+};
+
+function getCriticalityStyle(scenario, investigation = null) {
+  const verdict = String(
+    investigation?.evidenceAuditor?.verdict ?? ""
+  ).toLowerCase();
+
+  if (verdict) {
+    if (verdict.includes("malicious")) return CRITICALITY_STYLES.critical;
+    if (verdict.includes("insufficient")) return CRITICALITY_STYLES.medium;
+    if (verdict.includes("benign")) return CRITICALITY_STYLES.low;
+  }
+
+  // Check explicit classification / label / id FIRST so names like "High-Volume Backup" aren't misclassified
+  const primaryMeta = String(
+    `${scenario?.expectedClassification ?? ""} ${scenario?.label ?? ""} ${scenario?.id ?? ""}`
+  ).toLowerCase();
+
+  if (primaryMeta.includes("malicious") || primaryMeta.includes("scenario-1") || primaryMeta.includes("scenario 1")) {
+    return CRITICALITY_STYLES.critical;
+  }
+  if (primaryMeta.includes("benign") || primaryMeta.includes("scenario-2") || primaryMeta.includes("scenario 2")) {
+    return CRITICALITY_STYLES.low;
+  }
+  if (primaryMeta.includes("insufficient") || primaryMeta.includes("scenario-3") || primaryMeta.includes("scenario 3")) {
+    return CRITICALITY_STYLES.medium;
+  }
+
+  const logs = Array.isArray(scenario?.logs) ? scenario.logs : [];
+  if (logs.some((log) => String(log.severity ?? "").toUpperCase() === "CRITICAL")) {
+    return CRITICALITY_STYLES.critical;
+  }
+  if (
+    logs.some((log) =>
+      ["HIGH", "MEDIUM"].includes(String(log.severity ?? "").toUpperCase())
+    )
+  ) {
+    return CRITICALITY_STYLES.medium;
+  }
+
+  return CRITICALITY_STYLES.low;
+}
 
 function getGlobalStatusPill(investigation) {
   if (!investigation) {
@@ -71,22 +138,39 @@ export default function TopBar({
         setPickerOpen(false);
       }
     }
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setPickerOpen(false);
+      }
+    }
     if (pickerOpen) {
       window.addEventListener("mousedown", handleOutsideClick);
+      window.addEventListener("keydown", handleKeyDown);
     }
-    return () => window.removeEventListener("mousedown", handleOutsideClick);
+    return () => {
+      window.removeEventListener("mousedown", handleOutsideClick);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [pickerOpen]);
 
   const activeScenario =
     scenarios.find((s) => s.id === selectedScenarioId) ?? null;
+  const activeCriticality = getCriticalityStyle(activeScenario, investigation);
   const statusPill = getGlobalStatusPill(investigation);
 
   return (
     <header className="halftone-banner relative z-30 shrink-0 border-b border-[#262626]">
+      <WireframeWaveCanvas />
       <div className="relative z-10 mx-auto flex min-h-[56px] max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6 xl:h-[58px] xl:flex-nowrap">
-        {/* Brand Logo */}
+        {/* Brand Logo + 3D Wireframe Glass Core */}
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-cyan-300/45 bg-black/85 text-cyan-300">
+          <div className="hidden sm:flex">
+            <GlassCoreCube
+              verdict={investigation?.evidenceAuditor?.verdict}
+              size="sm"
+            />
+          </div>
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-cyan-300/45 bg-black/85 text-cyan-300 sm:hidden">
             <ShieldAlert className="h-4 w-4" />
           </div>
           <div className="flex items-baseline gap-2.5 min-w-0">
@@ -110,7 +194,7 @@ export default function TopBar({
                 aria-expanded={pickerOpen}
                 onClick={() => setPickerOpen((prev) => !prev)}
                 disabled={disabled || scenarios.length === 0}
-                className="glass-btn inline-flex max-w-[260px] items-center justify-between gap-2 rounded-sm border border-[#27272A] bg-black/90 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-white focus:border-cyan-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex max-w-[260px] items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-white backdrop-blur-md transition-all duration-300 ease-out hover:border-white/25 hover:bg-white/10 hover:shadow-[0_8px_30px_rgba(0,0,0,0.35)] focus:border-white/30 focus:bg-white/10 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span className="truncate">
                   {activeScenario?.label ||
@@ -118,8 +202,8 @@ export default function TopBar({
                     "Select Scenario"}
                 </span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform ${
-                    pickerOpen ? "rotate-180 text-cyan-300" : ""
+                  className={`h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform duration-200 ${
+                    pickerOpen ? "rotate-180 text-white" : ""
                   }`}
                 />
               </button>
@@ -128,37 +212,34 @@ export default function TopBar({
             {pickerOpen && (
               <div
                 role="listbox"
-                className="absolute right-0 top-full z-50 mt-1.5 w-[300px] overflow-hidden rounded-sm border border-[#27272A] bg-[#0A0A0A] shadow-2xl shadow-black"
+                aria-label="Security scenarios"
+                className="absolute right-0 top-full z-50 mt-2 w-[310px] overflow-hidden rounded-2xl border border-white/15 bg-black/45 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
               >
-                <div className="border-b border-[#262626] bg-black px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+                <div className="px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-400">
                   Select Scenario
                 </div>
-                <ul className="divide-y divide-[#1A1A1A]">
+                <ul className="space-y-1">
                   {scenarios.map((scenario) => {
                     const isSelected = scenario.id === selectedScenarioId;
+                    const optionStyle = getCriticalityStyle(scenario);
                     return (
-                      <li
-                        key={scenario.id}
-                        className={`transition ${
-                          isSelected ? "bg-cyan-300/10" : "hover:bg-[#121212]"
-                        }`}
-                      >
+                      <li key={scenario.id} role="option" aria-selected={isSelected}>
                         <button
                           type="button"
                           onClick={() => {
                             onSelectScenario(scenario.id);
                             setPickerOpen(false);
                           }}
-                          className="w-full px-3 py-2.5 text-left"
+                          className={`w-full rounded-xl border-l-2 px-3.5 py-2.5 text-left transition-all duration-200 hover:translate-x-0.5 ${
+                            isSelected
+                              ? optionStyle.activeOption
+                              : `border-transparent text-zinc-200 ${optionStyle.optionHover}`
+                          }`}
                         >
-                          <p
-                            className={`truncate text-xs font-semibold ${
-                              isSelected ? "text-cyan-200" : "text-white"
-                            }`}
-                          >
+                          <p className="truncate text-xs font-semibold">
                             {scenario.label || scenario.name}
                           </p>
-                          <p className="truncate font-mono text-[10px] text-zinc-500">
+                          <p className="truncate font-mono text-[10px] text-zinc-400">
                             {scenario.logs?.length ?? 0} logs
                           </p>
                         </button>
@@ -192,12 +273,12 @@ export default function TopBar({
             {statusPill.label}
           </span>
 
-          {/* Main Backup Sticky INVESTIGATE Trigger */}
+          {/* Main Backup Sticky INVESTIGATE Trigger with Dynamic Criticality Hover */}
           <button
             type="button"
             onClick={onInvestigate}
             disabled={disabled || isInvestigating || !selectedScenarioId}
-            className="glass-btn-accent inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-white bg-white px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-black hover:border-cyan-200 hover:bg-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-300/60 disabled:cursor-not-allowed disabled:opacity-50"
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/80 bg-white px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-black backdrop-blur-md transition-all duration-300 ease-out hover:-translate-y-0.5 hover:scale-[1.03] active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-white/40 disabled:cursor-not-allowed disabled:opacity-50 ${activeCriticality.investigateHover}`}
           >
             {isInvestigating ? (
               <>

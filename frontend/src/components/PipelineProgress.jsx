@@ -254,7 +254,7 @@ function StepNode({ item, state, errorBadge }) {
       const elapsed = now - startTime;
       const ratio = Math.min(elapsed / durationMs, 1);
       const eased = 1 - Math.pow(1 - ratio, 2.4);
-      const nextValue = Math.round(8 + eased * 87);
+      const nextValue = Math.round(8 + eased * 92);
       setPercent((prev) => (nextValue > prev ? nextValue : prev));
 
       if (ratio < 1) {

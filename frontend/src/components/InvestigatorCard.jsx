@@ -69,6 +69,7 @@ export default function InvestigatorCard({
   variant = "threat",
   result,
   validation,
+  isAnalyzing = false,
   highlightedLogId,
   onSelectLog,
 }) {
@@ -105,13 +106,21 @@ export default function InvestigatorCard({
         <div className="flex shrink-0 flex-col items-end gap-1">
           <span
             className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.1em] ${
-              result?.provider && result.provider !== "Mock"
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                : "border-[#27272A] bg-black text-zinc-400"
+              isAnalyzing
+                ? "animate-pulse border-cyan-300/60 bg-cyan-300/15 text-cyan-200"
+                : result?.provider && result.provider !== "Mock"
+                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                  : result
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                    : "border-[#27272A] bg-black text-zinc-400"
             }`}
           >
             <Lock className="h-2.5 w-2.5 text-cyan-300" />
-            {result ? formatModelBadge(result.provider, result.model) : "Idle"}
+            {isAnalyzing
+              ? "ANALYZING…"
+              : result
+                ? formatModelBadge(result.provider, result.model)
+                : "IDLE"}
           </span>
           {result?.confidence && (
             <span

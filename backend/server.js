@@ -421,39 +421,79 @@ function buildMockAuditorVerdict(scenarioId, citationValidation) {
   return base;
 }
 
+function inferSeverity(message) {
+  const text = String(message ?? "").toLowerCase();
+  if (
+    /(bypassed|exfil|ransom|root|privilege escalation|mimikatz|c2|cobalt|backdoor|shadow copy)/.test(
+      text
+    )
+  ) {
+    return "CRITICAL";
+  }
+  if (
+    /(brute|multiple failed|unauthorized|encodedcommand|powershell|suspicious|malware|injection|reverse shell)/.test(
+      text
+    )
+  ) {
+    return "HIGH";
+  }
+  if (
+    /(failed|denied|timeout|warning|anomaly|spike|retry|blocked)/.test(text)
+  ) {
+    return "MEDIUM";
+  }
+  return "INFO";
+}
+
+function normalizeLogEntry(log, index) {
+  const safe =
+    typeof log === "string"
+      ? { message: log }
+      : log && typeof log === "object" && !Array.isArray(log)
+        ? log
+        : { message: String(log ?? "") };
+
+  const rawId = safe.id ?? safe.log_id;
+  const id = String(rawId ?? "")
+    .trim()
+    .toUpperCase() || `LOG-${String(index + 1).padStart(3, "0")}`;
+  const timestamp = String(safe.timestamp ?? safe.time ?? "").trim() || new Date().toISOString();
+  const source = String(safe.source ?? safe.src ?? "").trim() || "custom-upload";
+  const message =
+    String(safe.message ?? safe.msg ?? safe.event ?? safe.action ?? "").trim() ||
+    "Raw log entry";
+  const hasExplicitSeverity = Boolean(String(safe.severity ?? safe.level ?? "").trim());
+  const severity = hasExplicitSeverity
+    ? String(safe.severity ?? safe.level).trim().toUpperCase()
+    : inferSeverity(message);
+
+  return {
+    id,
+    timestamp,
+    source,
+    severity,
+    severityInferred: !hasExplicitSeverity,
+    message,
+  };
+}
+
 function normalizeCustomLogs(input) {
-  if (!Array.isArray(input) || input.length === 0) {
-    return { error: "customLogs must be a non-empty JSON array." };
+  const rawList =
+    typeof input === "string"
+      ? input
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) => ({ message: line }))
+      : input;
+
+  if (!Array.isArray(rawList) || rawList.length === 0) {
+    return { error: "customLogs must be a non-empty array or raw text lines." };
   }
 
-  const normalized = [];
-  for (let i = 0; i < input.length; i += 1) {
-    const entry = input[i];
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-      return { error: `Log entry at index ${i} must be a JSON object.` };
-    }
-    const rawId = entry.id ?? entry.log_id;
-    const id = String(rawId ?? "").trim().toUpperCase();
-    const timestamp = String(entry.timestamp ?? "").trim();
-    const source = String(entry.source ?? "").trim();
-    const severity = String(entry.severity ?? "").trim().toUpperCase();
-    const message = String(entry.message ?? "").trim();
-
-    if (!id) {
-      return {
-        error: `Log entry at index ${i} is missing "log_id" (or "id").`,
-      };
-    }
-    if (!timestamp || !source || !severity || !message) {
-      return {
-        error: `Log entry ${id} must include timestamp, source, severity, and message.`,
-      };
-    }
-
-    normalized.push({ id, timestamp, source, severity, message });
-  }
-
-  return { logs: normalized };
+  return {
+    logs: rawList.map((entry, index) => normalizeLogEntry(entry, index)),
+  };
 }
 
 function buildMockInvestigation(scenarioId, rawLogs) {

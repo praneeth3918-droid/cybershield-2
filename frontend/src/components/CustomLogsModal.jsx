@@ -36,52 +36,100 @@ const SAMPLE_CUSTOM_LOGS = [
   },
 ];
 
+function inferSeverity(message) {
+  const text = String(message ?? "").toLowerCase();
+  if (
+    /(bypassed|exfil|ransom|root|privilege escalation|mimikatz|c2|cobalt|backdoor|shadow copy)/.test(
+      text
+    )
+  ) {
+    return "CRITICAL";
+  }
+  if (
+    /(brute|multiple failed|unauthorized|encodedcommand|powershell|suspicious|malware|injection|reverse shell)/.test(
+      text
+    )
+  ) {
+    return "HIGH";
+  }
+  if (
+    /(failed|denied|timeout|warning|anomaly|spike|retry|blocked)/.test(text)
+  ) {
+    return "MEDIUM";
+  }
+  return "INFO";
+}
+
+function normalizeLogEntry(item, index, seenIds) {
+  const safe =
+    typeof item === "string"
+      ? { message: item }
+      : item && typeof item === "object" && !Array.isArray(item)
+        ? item
+        : { message: String(item ?? "") };
+
+  const rawId = safe.log_id ?? safe.id;
+  let id =
+    String(rawId ?? "")
+      .trim()
+      .toUpperCase() || `LOG-${String(index + 1).padStart(3, "0")}`;
+
+  if (seenIds.has(id)) {
+    id = `${id}-${index + 1}`;
+  }
+  seenIds.add(id);
+
+  const timestamp =
+    String(safe.timestamp ?? safe.time ?? "").trim() || new Date().toISOString();
+  const source =
+    String(safe.source ?? safe.src ?? "").trim() || "custom-upload";
+  const message =
+    String(safe.message ?? safe.msg ?? safe.event ?? safe.action ?? "").trim() ||
+    "Raw log entry";
+  const hasExplicitSeverity = Boolean(
+    String(safe.severity ?? safe.level ?? "").trim()
+  );
+  const severity = hasExplicitSeverity
+    ? String(safe.severity ?? safe.level).trim().toUpperCase()
+    : inferSeverity(message);
+
+  return {
+    id,
+    timestamp,
+    source,
+    severity,
+    severityInferred: !hasExplicitSeverity,
+    message,
+  };
+}
+
 function validateAndNormalizeLogs(rawText) {
+  const trimmed = String(rawText ?? "").trim();
+  if (!trimmed) {
+    return { error: "Paste a JSON array or plain-text log lines first." };
+  }
+
   let parsed;
   try {
-    parsed = JSON.parse(rawText);
-  } catch (err) {
-    return { error: `Invalid JSON syntax: ${err.message}` };
+    const json = JSON.parse(trimmed);
+    parsed = Array.isArray(json) ? json : [json];
+  } catch {
+    // Plain-text fallback: wrap each non-empty line into { message: line }
+    parsed = trimmed
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => ({ message: line }));
   }
 
-  if (!Array.isArray(parsed) || parsed.length === 0) {
-    return { error: "Input must be a non-empty JSON array of log objects." };
+  if (parsed.length === 0) {
+    return { error: "No valid log entries found." };
   }
 
-  const normalized = [];
   const seenIds = new Set();
-
-  for (let i = 0; i < parsed.length; i += 1) {
-    const item = parsed[i];
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-      return { error: `Entry at index ${i} must be a JSON object.` };
-    }
-
-    const rawId = item.log_id ?? item.id;
-    const id = String(rawId ?? "").trim().toUpperCase();
-    const timestamp = String(item.timestamp ?? "").trim();
-    const source = String(item.source ?? "").trim();
-    const severity = String(item.severity ?? "").trim().toUpperCase();
-    const message = String(item.message ?? "").trim();
-
-    if (!id) {
-      return {
-        error: `Entry at index ${i} is missing "log_id" (or "id").`,
-      };
-    }
-    if (seenIds.has(id)) {
-      return { error: `Duplicate log ID "${id}" detected.` };
-    }
-    if (!timestamp || !source || !severity || !message) {
-      return {
-        error: `Entry "${id}" must include timestamp, source, severity, and message.`,
-      };
-    }
-
-    seenIds.add(id);
-    normalized.push({ id, timestamp, source, severity, message });
-  }
-
+  const normalized = parsed.map((item, i) =>
+    normalizeLogEntry(item, i, seenIds)
+  );
   return { logs: normalized };
 }
 
@@ -205,7 +253,7 @@ export default function CustomLogsModal({ isOpen, onClose, onLoadLogs }) {
               htmlFor="custom-logs-textarea"
               className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500"
             >
-              Expected fields per object: log_id (or id), timestamp, source, severity, message
+              Expected fields (auto-inferred if missing): id, timestamp, source, severity, message — or paste raw text lines
             </label>
             <textarea
               id="custom-logs-textarea"
