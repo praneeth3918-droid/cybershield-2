@@ -155,6 +155,18 @@ function normalizeConfidence(value) {
   return match ?? "Low";
 }
 
+function normalizeLogIds(...values) {
+  return Array.from(
+    new Set(
+      values
+        .filter(Array.isArray)
+        .flat()
+        .map((id) => String(id).trim().toUpperCase())
+        .filter(Boolean)
+    )
+  );
+}
+
 function parseJsonResponse(content, agentName) {
   const cleaned = stripCodeFences(content);
 
@@ -168,15 +180,37 @@ function parseJsonResponse(content, agentName) {
   const claims = Array.isArray(parsed.claims)
     ? parsed.claims
         .filter((claim) => claim && typeof claim.statement === "string")
-        .map((claim) => ({
-          statement: claim.statement.trim(),
-          cited_log_ids: Array.isArray(claim.cited_log_ids)
-            ? claim.cited_log_ids
-                .map((id) => String(id).trim().toUpperCase())
-                .filter(Boolean)
-            : [],
-        }))
+        .map((claim) => {
+          const citedLogIds = normalizeLogIds(
+            claim.cited_log_ids,
+            claim.citedLogs,
+            claim.relatedLogIds,
+            claim.related_log_ids
+          );
+          return {
+            statement: claim.statement.trim(),
+            cited_log_ids: citedLogIds,
+            ...(Array.isArray(claim.citedLogs)
+              ? { citedLogs: normalizeLogIds(claim.citedLogs) }
+              : {}),
+            ...(Array.isArray(claim.relatedLogIds)
+              ? { relatedLogIds: normalizeLogIds(claim.relatedLogIds) }
+              : {}),
+            ...(Array.isArray(claim.related_log_ids)
+              ? { related_log_ids: normalizeLogIds(claim.related_log_ids) }
+              : {}),
+          };
+        })
     : [];
+  const citedLogs = normalizeLogIds(parsed.citedLogs);
+  const relatedLogIds = normalizeLogIds(parsed.relatedLogIds);
+  const relatedLogIdsSnake = normalizeLogIds(parsed.related_log_ids);
+  const citedLogIds = normalizeLogIds(
+    parsed.cited_log_ids,
+    citedLogs,
+    relatedLogIds,
+    relatedLogIdsSnake
+  );
 
   const rawSummary =
     typeof parsed.summary === "string" ? parsed.summary.trim() : "";
@@ -193,6 +227,12 @@ function parseJsonResponse(content, agentName) {
       rawHeadline ||
       `${agentName} completed analysis with no summary provided.`,
     claims: claims.slice(0, 2),
+    ...(Array.isArray(parsed.citedLogs) ? { citedLogs } : {}),
+    ...(Array.isArray(parsed.relatedLogIds) ? { relatedLogIds } : {}),
+    ...(Array.isArray(parsed.related_log_ids)
+      ? { related_log_ids: relatedLogIdsSnake }
+      : {}),
+    ...(Array.isArray(parsed.cited_log_ids) ? { cited_log_ids: citedLogIds } : {}),
     technical_analysis:
       typeof parsed.technical_analysis === "string" &&
       parsed.technical_analysis.trim()
@@ -203,9 +243,22 @@ function parseJsonResponse(content, agentName) {
 }
 
 function collectCitedIds(result) {
-  return (result?.claims ?? []).flatMap((claim) =>
-    Array.isArray(claim.cited_log_ids) ? claim.cited_log_ids : []
-  );
+  return [
+    ...normalizeLogIds(
+      result?.cited_log_ids,
+      result?.citedLogs,
+      result?.relatedLogIds,
+      result?.related_log_ids
+    ),
+    ...(result?.claims ?? []).flatMap((claim) =>
+      normalizeLogIds(
+        claim.cited_log_ids,
+        claim.citedLogs,
+        claim.relatedLogIds,
+        claim.related_log_ids
+      )
+    ),
+  ];
 }
 
 /**
@@ -472,7 +525,7 @@ function normalizeLogEntry(log, index) {
     timestamp,
     source,
     severity,
-    severityInferred: !hasExplicitSeverity,
+    severityInferred: !hasExplicitSeverity || safe.severityInferred === true,
     message,
   };
 }

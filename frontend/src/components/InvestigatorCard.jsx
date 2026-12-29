@@ -70,6 +70,7 @@ export default function InvestigatorCard({
   result,
   validation,
   isAnalyzing = false,
+  isComplete = false,
   highlightedLogId,
   onSelectLog,
 }) {
@@ -118,10 +119,15 @@ export default function InvestigatorCard({
             <Lock className="h-2.5 w-2.5 text-cyan-300" />
             {isAnalyzing
               ? "ANALYZING…"
-              : result
-                ? formatModelBadge(result.provider, result.model)
+              : isComplete
+                ? "COMPLETE"
                 : "IDLE"}
           </span>
+          {isComplete && result?.provider && (
+            <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-zinc-500">
+              {formatModelBadge(result.provider, result.model)}
+            </span>
+          )}
           {result?.confidence && (
             <span
               className={`inline-flex items-center rounded-sm border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] ${confidenceStyle}`}

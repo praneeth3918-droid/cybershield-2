@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   ShieldCheck,
   ShieldAlert,
-  HelpCircle,
   AlertOctagon,
   GitCompareArrows,
   SearchX,
@@ -15,18 +14,27 @@ import {
 const VERDICT_STYLES = {
   Malicious: {
     icon: ShieldAlert,
-    badge: "border-rose-500/60 bg-rose-500/15 text-rose-100",
-    aura: "bg-rose-500/35",
-    summaryBorder: "border-rose-500/30 bg-rose-500/[0.06]",
+    iconShell:
+      "border-red-500/40 bg-red-500/10 text-red-400 shadow-[0_0_24px_rgba(239,68,68,0.28)]",
+    panel: "border-red-500/30 shadow-[0_0_34px_rgba(239,68,68,0.1)]",
+    badge: "border-red-500/60 bg-red-500/15 text-red-100",
+    aura: "bg-red-500/35",
+    summaryBorder: "border-red-500/30 bg-red-500/[0.06]",
   },
   "Likely Benign": {
     icon: ShieldCheck,
+    iconShell:
+      "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 shadow-[0_0_24px_rgba(16,185,129,0.28)]",
+    panel: "border-emerald-500/30 shadow-[0_0_34px_rgba(16,185,129,0.1)]",
     badge: "border-emerald-500/60 bg-emerald-500/15 text-emerald-100",
     aura: "bg-emerald-500/35",
     summaryBorder: "border-emerald-500/30 bg-emerald-500/[0.06]",
   },
   "Insufficient Evidence": {
-    icon: HelpCircle,
+    icon: Scale,
+    iconShell:
+      "border-amber-500/40 bg-amber-500/10 text-amber-400 shadow-[0_0_24px_rgba(245,158,11,0.25)]",
+    panel: "border-amber-500/30 shadow-[0_0_34px_rgba(245,158,11,0.1)]",
     badge: "border-amber-500/60 bg-amber-500/15 text-amber-100",
     aura: "bg-amber-500/35",
     summaryBorder: "border-amber-500/30 bg-amber-500/[0.06]",
@@ -77,11 +85,15 @@ export default function AuditorPanel({ investigation }) {
     : [];
 
   return (
-    <section className="cs-tab-enter overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl shadow-2xl shadow-black/40">
+    <section
+      className={`cs-tab-enter overflow-hidden rounded-2xl border bg-white/[0.04] backdrop-blur-xl shadow-2xl shadow-black/40 ${verdictStyle.panel}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-300/35 bg-cyan-300/10 text-cyan-300">
-            <Scale className="h-4 w-4" />
+          <div
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${verdictStyle.iconShell}`}
+          >
+            <VerdictIcon className="h-4 w-4" />
           </div>
           <div className="min-w-0">
             <h2 className="font-display text-xl font-semibold tracking-tight text-white">

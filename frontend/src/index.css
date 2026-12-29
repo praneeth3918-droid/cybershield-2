@@ -346,23 +346,8 @@
     cs-shake 0.44s cubic-bezier(0.36, 0.07, 0.19, 0.97) 0.14s both;
 }
 
-.cs-flash-ring-green {
-  animation: cs-flash-ring-expand 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-
 .cs-flash-ring-red {
   animation: cs-flash-ring-expand 1.05s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-
-.cs-vignette-green {
-  background: radial-gradient(
-    ellipse at center,
-    rgba(0, 0, 0, 0) 42%,
-    rgba(34, 197, 94, 0.22) 78%,
-    rgba(34, 197, 94, 0.5) 100%
-  );
-  box-shadow: inset 0 0 120px rgba(34, 197, 94, 0.45);
-  animation: cs-vignette-pulse 0.9s ease-in-out infinite;
 }
 
 .cs-vignette-red {
@@ -453,44 +438,174 @@
   animation: cs-verdict-aura 2.8s ease-in-out infinite;
 }
 
-/* Weighing Scale balance transition before Verdict card */
-@keyframes cs-scale-malicious {
-  0% { transform: rotate(0deg); }
-  22% { transform: rotate(-9deg); }
-  45% { transform: rotate(7deg); }
-  70% { transform: rotate(-11deg); }
-  100% { transform: rotate(-10deg); }
+/* 2.4-second adversarial evidence convergence choreography */
+@keyframes cs-convergence-threat-stream {
+  0%,
+  12% {
+    stroke-dashoffset: 0;
+    opacity: 0.22;
+  }
+  40% {
+    stroke-dashoffset: -100;
+    opacity: 1;
+  }
+  70%,
+  100% {
+    stroke-dashoffset: -160;
+    opacity: 0.18;
+  }
 }
 
-@keyframes cs-scale-benign {
-  0% { transform: rotate(0deg); }
-  22% { transform: rotate(-8deg); }
-  45% { transform: rotate(9deg); }
-  70% { transform: rotate(11deg); }
-  100% { transform: rotate(10deg); }
+@keyframes cs-convergence-counter-stream {
+  0%,
+  40% {
+    stroke-dashoffset: 0;
+    opacity: 0.16;
+  }
+  70% {
+    stroke-dashoffset: -100;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -160;
+    opacity: 0.22;
+  }
 }
 
-@keyframes cs-scale-insufficient {
-  0% { transform: rotate(0deg); }
-  25% { transform: rotate(-7deg); }
-  52% { transform: rotate(7deg); }
-  78% { transform: rotate(-2.5deg); }
-  100% { transform: rotate(0deg); }
+@keyframes cs-convergence-core-beat {
+  0%,
+  40% {
+    box-shadow:
+      0 0 28px rgba(239, 68, 68, 0.18),
+      inset 0 0 26px rgba(239, 68, 68, 0.08);
+  }
+  41%,
+  70% {
+    box-shadow:
+      0 0 30px rgba(16, 185, 129, 0.2),
+      inset 0 0 28px rgba(16, 185, 129, 0.08);
+  }
+  71%,
+  100% {
+    box-shadow:
+      0 0 36px rgba(var(--convergence-final-rgb), 0.3),
+      inset 0 0 30px rgba(var(--convergence-final-rgb), 0.1);
+  }
 }
 
-.cs-scale-beam-malicious {
-  transform-origin: 120px 44px;
-  animation: cs-scale-malicious 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes cs-convergence-verdict-lock {
+  0%,
+  69% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  75% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
 }
 
-.cs-scale-beam-benign {
-  transform-origin: 120px 44px;
-  animation: cs-scale-benign 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes cs-convergence-dot-threat {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(0.82);
+  }
+  28%,
+  40% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
 }
 
-.cs-scale-beam-insufficient {
-  transform-origin: 120px 44px;
-  animation: cs-scale-insufficient 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes cs-convergence-dot-counter {
+  0%,
+  40%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.82);
+  }
+  58%,
+  70% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes cs-convergence-threat-meter {
+  0%,
+  70% {
+    flex-basis: 50%;
+  }
+  100% {
+    flex-basis: var(--convergence-threat-share);
+  }
+}
+
+@keyframes cs-convergence-counter-meter {
+  0%,
+  70% {
+    flex-basis: 50%;
+  }
+  100% {
+    flex-basis: var(--convergence-counter-share);
+  }
+}
+
+.cs-convergence-threat-line {
+  stroke-dasharray: 6 8;
+  animation: cs-convergence-threat-stream 2.4s ease-in-out forwards;
+}
+
+.cs-convergence-counter-line {
+  stroke-dasharray: 6 8;
+  animation: cs-convergence-counter-stream 2.4s ease-in-out forwards;
+}
+
+.cs-convergence-radar-a {
+  transform-origin: center;
+  animation: cs-spin-slow 9s linear infinite;
+}
+
+.cs-convergence-radar-b {
+  transform-origin: center;
+  animation: cs-spin-fast 13s linear infinite reverse;
+}
+
+.cs-convergence-verdict-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cs-convergence-verdict-lock 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.cs-convergence-core {
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.035) 0%,
+    rgba(0, 0, 0, 0.12) 65%,
+    transparent 100%
+  );
+  animation: cs-convergence-core-beat 2.4s ease-in-out forwards;
+}
+
+.cs-convergence-threat-dot {
+  animation: cs-convergence-dot-threat 2.4s ease-in-out forwards;
+}
+
+.cs-convergence-counter-dot {
+  animation: cs-convergence-dot-counter 2.4s ease-in-out forwards;
+}
+
+.cs-convergence-threat-meter {
+  animation: cs-convergence-threat-meter 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cs-convergence-counter-meter {
+  animation: cs-convergence-counter-meter 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Pure CSS 3D rotating wireframe glass core cube */
@@ -543,7 +658,17 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cs-cube,
-  .cs-core-orb {
+  .cs-core-orb,
+  .cs-convergence-threat-line,
+  .cs-convergence-counter-line,
+  .cs-convergence-radar-a,
+  .cs-convergence-radar-b,
+  .cs-convergence-verdict-ring,
+  .cs-convergence-core,
+  .cs-convergence-threat-dot,
+  .cs-convergence-counter-dot,
+  .cs-convergence-threat-meter,
+  .cs-convergence-counter-meter {
     animation: none;
   }
 }

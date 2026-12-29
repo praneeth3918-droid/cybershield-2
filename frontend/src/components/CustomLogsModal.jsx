@@ -98,7 +98,7 @@ function normalizeLogEntry(item, index, seenIds) {
     timestamp,
     source,
     severity,
-    severityInferred: !hasExplicitSeverity,
+    severityInferred: !hasExplicitSeverity || safe.severityInferred === true,
     message,
   };
 }

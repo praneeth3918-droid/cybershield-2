@@ -12,23 +12,26 @@ import GlassCoreCube from "./GlassCoreCube.jsx";
 const CRITICALITY_STYLES = {
   critical: {
     investigateHover:
-      "hover:border-red-500/60 hover:bg-red-500/20 hover:text-red-100 hover:shadow-[0_0_20px_rgba(239,68,68,0.35)]",
-    optionHover:
-      "hover:bg-red-500/15 hover:border-l-red-500 hover:text-red-100",
+      "border-red-500/45 transition-all duration-200 ease-out hover:border-red-500/70 hover:bg-red-500/20 hover:text-red-100 hover:shadow-[0_0_20px_rgba(239,68,68,0.45)]",
+    optionHover: "border-transparent text-zinc-200 hover:bg-red-500/15 hover:border-l-red-500 hover:text-red-100",
     activeOption: "bg-red-500/15 border-l-red-500 text-red-100",
+  },
+  high: {
+    investigateHover:
+      "border-orange-500/45 transition-all duration-200 ease-out hover:border-orange-500/70 hover:bg-orange-500/20 hover:text-orange-100 hover:shadow-[0_0_20px_rgba(249,115,22,0.45)]",
+    optionHover: "border-transparent text-zinc-200 hover:bg-orange-500/15 hover:border-l-orange-400 hover:text-orange-100",
+    activeOption: "bg-orange-500/15 border-l-orange-400 text-orange-100",
   },
   medium: {
     investigateHover:
-      "hover:border-orange-500/60 hover:bg-orange-500/20 hover:text-orange-100 hover:shadow-[0_0_20px_rgba(249,115,22,0.35)]",
-    optionHover:
-      "hover:bg-amber-400/15 hover:border-l-amber-400 hover:text-amber-100",
+      "border-amber-400/45 transition-all duration-200 ease-out hover:border-amber-400/70 hover:bg-amber-400/20 hover:text-amber-100 hover:shadow-[0_0_18px_rgba(251,191,36,0.4)]",
+    optionHover: "border-transparent text-zinc-200 hover:bg-amber-400/15 hover:border-l-amber-400 hover:text-amber-100",
     activeOption: "bg-amber-400/15 border-l-amber-400 text-amber-100",
   },
   low: {
     investigateHover:
-      "hover:border-emerald-500/50 hover:bg-emerald-500/15 hover:text-emerald-100 hover:shadow-[0_0_18px_rgba(16,185,129,0.28)]",
-    optionHover:
-      "hover:bg-emerald-500/15 hover:border-l-emerald-400 hover:text-emerald-100",
+      "border-emerald-400/40 transition-all duration-200 ease-out hover:border-emerald-400/60 hover:bg-emerald-500/15 hover:text-emerald-100 hover:shadow-[0_0_18px_rgba(16,185,129,0.3)]",
+    optionHover: "border-transparent text-zinc-200 hover:bg-emerald-500/15 hover:border-l-emerald-400 hover:text-emerald-100",
     activeOption: "bg-emerald-500/15 border-l-emerald-400 text-emerald-100",
   },
 };
@@ -63,11 +66,10 @@ function getCriticalityStyle(scenario, investigation = null) {
   if (logs.some((log) => String(log.severity ?? "").toUpperCase() === "CRITICAL")) {
     return CRITICALITY_STYLES.critical;
   }
-  if (
-    logs.some((log) =>
-      ["HIGH", "MEDIUM"].includes(String(log.severity ?? "").toUpperCase())
-    )
-  ) {
+  if (logs.some((log) => String(log.severity ?? "").toUpperCase() === "HIGH")) {
+    return CRITICALITY_STYLES.high;
+  }
+  if (logs.some((log) => String(log.severity ?? "").toUpperCase() === "MEDIUM")) {
     return CRITICALITY_STYLES.medium;
   }
 
@@ -233,7 +235,7 @@ export default function TopBar({
                           className={`w-full rounded-xl border-l-2 px-3.5 py-2.5 text-left transition-all duration-200 hover:translate-x-0.5 ${
                             isSelected
                               ? optionStyle.activeOption
-                              : `border-transparent text-zinc-200 ${optionStyle.optionHover}`
+                              : optionStyle.optionHover
                           }`}
                         >
                           <p className="truncate text-xs font-semibold">
@@ -254,7 +256,7 @@ export default function TopBar({
           <button
             type="button"
             onClick={onOpenCustomLogs}
-            disabled={isInvestigating}
+            disabled={disabled || isInvestigating}
             className={`glass-btn inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] disabled:cursor-not-allowed disabled:opacity-50 ${
               isCustomActive
                 ? "border-cyan-300 bg-cyan-300/15 text-cyan-200"
@@ -278,7 +280,7 @@ export default function TopBar({
             type="button"
             onClick={onInvestigate}
             disabled={disabled || isInvestigating || !selectedScenarioId}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/80 bg-white px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-black backdrop-blur-md transition-all duration-300 ease-out hover:-translate-y-0.5 hover:scale-[1.03] active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-white/40 disabled:cursor-not-allowed disabled:opacity-50 ${activeCriticality.investigateHover}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border bg-white px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-black backdrop-blur-md hover:-translate-y-0.5 hover:scale-[1.03] active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-white/40 disabled:cursor-not-allowed disabled:opacity-50 ${activeCriticality.investigateHover}`}
           >
             {isInvestigating ? (
               <>
