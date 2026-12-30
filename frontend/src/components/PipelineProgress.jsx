@@ -281,14 +281,14 @@ function StepNode({ item, state, errorBadge }) {
       <div
         className={`relative flex h-20 w-20 items-center justify-center rounded-full transition-all duration-300 ${
           isFailed
-            ? "cs-halo-failed bg-red-950/45"
+            ? "cs-halo-failed bg-red-100 dark:bg-red-950/45"
             : isActive
-              ? "cs-halo-active bg-emerald-950/35"
+              ? "cs-halo-active bg-emerald-100 dark:bg-emerald-950/35"
               : isCompleted
-                ? "bg-emerald-950/30 shadow-[0_0_22px_rgba(34,197,94,0.35)]"
+                ? "bg-emerald-100 shadow-[0_0_20px_rgba(16,185,129,0.28)] dark:bg-emerald-950/30 dark:shadow-[0_0_22px_rgba(34,197,94,0.35)]"
                 : isPoweredOff
-                  ? "bg-zinc-950/80 opacity-45"
-                  : "bg-black/70"
+                  ? "bg-slate-200 opacity-50 dark:bg-zinc-950/80 dark:opacity-45"
+                  : "bg-white dark:bg-black/70"
         }`}
       >
         <svg viewBox="0 0 80 80" className="h-20 w-20 overflow-visible">
@@ -395,13 +395,13 @@ function StepNode({ item, state, errorBadge }) {
         {!isCompleted && !isFailed && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             {isActive ? (
-              <span className="font-mono text-sm font-bold text-emerald-300 drop-shadow-[0_0_8px_rgba(34,197,94,0.8)]">
+              <span className="font-mono text-sm font-bold text-emerald-700 dark:text-emerald-300 dark:drop-shadow-[0_0_8px_rgba(34,197,94,0.8)]">
                 {percent}%
               </span>
             ) : (
               <span
                 className={`font-mono text-xs font-medium ${
-                  isPoweredOff ? "text-zinc-600" : "text-emerald-500/60"
+                  isPoweredOff ? "text-slate-400 dark:text-zinc-600" : "text-emerald-700/70 dark:text-emerald-500/60"
                 }`}
               >
                 0{item.step}
@@ -415,28 +415,28 @@ function StepNode({ item, state, errorBadge }) {
         <p
           className={`text-xs font-semibold tracking-tight ${
             isFailed
-              ? "text-red-300"
+              ? "text-red-700 dark:text-red-300"
               : isActive
-                ? "text-emerald-200"
+                ? "text-emerald-800 dark:text-emerald-200"
                 : isCompleted
-                  ? "text-emerald-300"
+                  ? "text-emerald-800 dark:text-emerald-300"
                   : isPoweredOff
-                    ? "text-zinc-600"
-                    : "text-zinc-400"
+                    ? "text-slate-400 dark:text-zinc-600"
+                    : "text-slate-600 dark:text-zinc-400"
           }`}
         >
           Step {item.step}: {item.title}
         </p>
         <p
           className={`font-mono text-[10px] ${
-            isPoweredOff ? "text-zinc-700" : "text-zinc-500"
+            isPoweredOff ? "text-slate-400 dark:text-zinc-700" : "text-slate-500 dark:text-zinc-500"
           }`}
         >
           {item.subtitle}
         </p>
 
         {isFailed && errorBadge && (
-          <span className="mt-1 inline-flex items-center gap-1 rounded-sm border border-red-500/60 bg-red-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-red-200">
+          <span className="mt-1 inline-flex items-center gap-1 rounded-sm border border-red-300 bg-red-100 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-red-800 dark:border-red-500/60 dark:bg-red-500/15 dark:text-red-200">
             <AlertOctagon className="h-3 w-3" />
             {errorBadge}
           </span>
@@ -482,12 +482,18 @@ export default function PipelineProgress({
   return (
     <section
       aria-label="Live investigation pipeline execution"
-      className={`relative overflow-hidden rounded-sm border px-6 py-5 ${
+      className={`relative overflow-hidden rounded-xl border px-6 py-5 transition-all duration-300 ${
         hasError
-          ? "cs-pipeline-shell-error border-red-500/50 shadow-[0_0_44px_rgba(239,68,68,0.14)]"
-          : "cs-pipeline-shell border-emerald-500/25 shadow-[0_0_40px_rgba(34,197,94,0.08)]"
+          ? "cs-pipeline-shell-error border-rose-500/70 ring-2 ring-rose-500/70 shadow-lg shadow-rose-500/30 dark:border-red-500/50 dark:ring-0 dark:shadow-[0_0_44px_rgba(239,68,68,0.14)]"
+          : "cs-pipeline-shell border-emerald-500/50 ring-2 ring-emerald-500/60 shadow-lg shadow-emerald-500/25 dark:border-emerald-500/25 dark:ring-0 dark:shadow-[0_0_40px_rgba(34,197,94,0.08)]"
       }`}
     >
+      {isRunning && !hasError && (
+        <div
+          aria-hidden="true"
+          className="cs-scanline-beam pointer-events-none absolute inset-x-0 top-0 h-px"
+        />
+      )}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span
@@ -501,7 +507,7 @@ export default function PipelineProgress({
           />
           <span
             className={`text-[10px] font-semibold uppercase tracking-[0.22em] ${
-              hasError ? "text-red-200" : "text-emerald-200/90"
+              hasError ? "text-red-700 dark:text-red-200" : "text-emerald-800 dark:text-emerald-200/90"
             }`}
           >
             {hasError ? "Pipeline Fault Detected" : "Live Pipeline Execution"}
@@ -511,7 +517,7 @@ export default function PipelineProgress({
         <div className="flex flex-wrap items-center gap-2.5">
           {hasError ? (
             <>
-              <span className="inline-flex animate-pulse items-center gap-1.5 rounded-sm border border-red-500/60 bg-red-500/20 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-red-200">
+              <span className="inline-flex animate-pulse items-center gap-1.5 rounded-sm border border-red-300 bg-red-100 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-red-800 dark:border-red-500/60 dark:bg-red-500/20 dark:text-red-200">
                 <AlertOctagon className="h-3.5 w-3.5" />
                 PIPELINE HALTED · STEP {failedStep} FAILED
               </span>
@@ -519,7 +525,7 @@ export default function PipelineProgress({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="inline-flex items-center gap-1.5 rounded-sm border border-white bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-black transition hover:border-red-200 hover:bg-red-100"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-slate-900 bg-slate-900 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-red-700 dark:border-white dark:bg-white dark:text-black dark:hover:border-red-200 dark:hover:bg-red-100"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Retry Investigation
@@ -527,7 +533,7 @@ export default function PipelineProgress({
               )}
             </>
           ) : (
-            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-emerald-300">
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">
               {isRunning
                 ? `Running Step ${Math.min(activeStep, 3)} / 3`
                 : "Verified · 3 / 3 Complete"}

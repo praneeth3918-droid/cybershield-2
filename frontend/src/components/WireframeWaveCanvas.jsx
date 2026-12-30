@@ -12,6 +12,11 @@ export default function WireframeWaveCanvas() {
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
     const ctx = canvas.getContext("2d");
+    const rootStyle = window.getComputedStyle(document.documentElement);
+    const accentRgb =
+      rootStyle.getPropertyValue("--cs-accent-rgb").trim() || "214 59 214";
+    const violetRgb =
+      rootStyle.getPropertyValue("--cs-violet-rgb").trim() || "139 60 255";
     let rafId;
     let time = 0;
 
@@ -42,8 +47,8 @@ export default function WireframeWaveCanvas() {
         ctx.beginPath();
         ctx.strokeStyle =
           r % 2 === 0
-            ? `rgba(103, 232, 249, ${alpha})`
-            : `rgba(139, 92, 246, ${alpha * 0.9})`;
+            ? `rgb(${accentRgb} / ${alpha})`
+            : `rgb(${violetRgb} / ${alpha * 0.9})`;
         ctx.lineWidth = 0.85;
 
         for (let c = 0; c <= cols; c += 1) {

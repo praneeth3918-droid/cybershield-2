@@ -2,21 +2,81 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+  --cs-bg: #f8fafc;
+  --cs-surface: #ffffff;
+  --cs-surface-raised: #f1f5f9;
+  --cs-text: #0f172a;
+  --cs-muted: #475569;
+  --cs-accent: #7c3aed;
+  --cs-accent-rgb: 124 58 237;
+  --cs-violet: #0284c7;
+  --cs-violet-rgb: 2 132 199;
+  --cs-border: #e2e8f0;
+  --cs-border-hover: #cbd5e1;
+  --cs-font-ui: "Chakra Petch", system-ui, sans-serif;
+  --cs-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.dark {
+  color-scheme: dark;
+  --cs-bg: #08090a;
+  --cs-surface: #111215;
+  --cs-surface-raised: #17191e;
+  --cs-text: #f4f4f5;
+  --cs-muted: #a1a1aa;
+  --cs-accent: #a855f7;
+  --cs-accent-rgb: 168 85 247;
+  --cs-violet: #22d3ee;
+  --cs-violet-rgb: 34 211 238;
+  --cs-border: rgba(255, 255, 255, 0.08);
+  --cs-border-hover: rgba(255, 255, 255, 0.16);
+}
+
 @layer base {
   html {
-    color-scheme: dark;
-    background-color: #000000;
+    background-color: var(--cs-bg);
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
 
   body {
-    background-color: #000000;
-    color: #ffffff;
+    background-color: var(--cs-bg);
+    background-image:
+      radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px),
+      linear-gradient(to right, rgba(15, 23, 42, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 23, 42, 0.025) 1px, transparent 1px);
+    background-size: 28px 28px, 112px 112px, 112px 112px;
+    background-position: -1px -1px, 0 0, 0 0;
+    color: var(--cs-text);
     min-height: 100vh;
-    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    font-family: var(--cs-font-ui);
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+      linear-gradient(to right, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+  }
+
+  ::selection {
+    background-color: rgba(168, 85, 247, 0.28);
+    color: var(--cs-text);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid rgb(var(--cs-accent-rgb) / 0.65);
+    outline-offset: 2px;
   }
 }
 
-/* Pure CSS animated cyan/ice-blue halftone dot-matrix banner */
+/* Animated accent halftone banner treatment */
 @keyframes halftoneShimmer {
   0% {
     background-position: 0% 50%, 0 0, 5px 5px;
@@ -35,7 +95,106 @@
 .halftone-banner {
   position: relative;
   overflow: visible;
-  background-color: #050505;
+  background-color: var(--cs-bg);
+}
+
+.cs-topbar {
+  border-color: var(--cs-border);
+  box-shadow: 0 1px 12px rgba(15, 23, 42, 0.05);
+}
+
+.dark .cs-topbar {
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.24);
+}
+
+.cs-hero {
+  background-color: var(--cs-bg);
+  background-image:
+    radial-gradient(
+      ellipse at 82% 48%,
+      rgb(var(--cs-violet-rgb) / 0.12),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 12% 72%,
+      rgb(var(--cs-accent-rgb) / 0.07),
+      transparent 38%
+    );
+}
+
+.cs-hero-grid {
+  background-image:
+    linear-gradient(rgb(var(--cs-accent-rgb) / 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--cs-violet-rgb) / 0.055) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse at 75% 48%, #000 0%, transparent 72%);
+}
+
+.cs-hero-shield {
+  position: relative;
+  z-index: 1;
+  transform-style: preserve-3d;
+  transition: filter 240ms ease-out;
+  filter:
+    drop-shadow(0 0 32px rgb(var(--cs-accent-rgb) / 0.19))
+    drop-shadow(0 0 72px rgb(var(--cs-violet-rgb) / 0.14));
+}
+
+.cs-hero-shield-control {
+  isolation: isolate;
+  cursor: grab;
+  transform-style: preserve-3d;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.cs-hero-shield-control[data-dragging="true"] {
+  cursor: grabbing;
+}
+
+.cs-hero-shield-control::after {
+  position: absolute;
+  z-index: 0;
+  inset: 12%;
+  border: 1px solid rgb(var(--cs-accent-rgb) / 0.62);
+  border-radius: 50%;
+  box-shadow: 0 0 34px rgb(var(--cs-accent-rgb) / 0.26);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cs-hero-shield-control[data-pulsing="true"]::after {
+  animation: cs-shield-pulse 620ms ease-out both;
+}
+
+.cs-hero-shield-control:hover .cs-hero-shield,
+.cs-hero-shield-control:focus-visible .cs-hero-shield {
+  filter:
+    drop-shadow(0 0 46px rgb(var(--cs-accent-rgb) / 0.4))
+    drop-shadow(0 0 96px rgb(var(--cs-violet-rgb) / 0.28));
+}
+
+@keyframes cs-shield-pulse {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.45);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-hero-shield-control[data-pulsing="true"]::after {
+    animation: none;
+  }
+
+  .cs-hero-shield {
+    transition-duration: 0.01ms;
+  }
 }
 
 .halftone-banner::before {
@@ -46,16 +205,43 @@
   background-image:
     linear-gradient(
       90deg,
-      rgba(0, 0, 0, 0.92) 0%,
-      rgba(103, 232, 249, 0.16) 28%,
-      rgba(165, 243, 252, 0.24) 50%,
-      rgba(103, 232, 249, 0.14) 74%,
-      rgba(0, 0, 0, 0.94) 100%
+      rgba(248, 250, 252, 0.88) 0%,
+      rgb(var(--cs-accent-rgb) / 0.05) 30%,
+      rgb(var(--cs-violet-rgb) / 0.06) 52%,
+      rgb(var(--cs-accent-rgb) / 0.04) 76%,
+      rgba(248, 250, 252, 0.9) 100%
     ),
-    radial-gradient(rgba(165, 243, 252, 0.55) 1.05px, transparent 1.15px),
-    radial-gradient(rgba(103, 232, 249, 0.35) 0.9px, transparent 1.05px);
+    radial-gradient(rgb(var(--cs-accent-rgb) / 0.16) 1px, transparent 1.1px),
+    radial-gradient(rgb(var(--cs-violet-rgb) / 0.12) 0.9px, transparent 1.05px);
   background-size: 220% 100%, 10px 10px, 10px 10px;
   background-position: 0% 50%, 0 0, 5px 5px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.7) 0%,
+    rgba(0, 0, 0, 0.4) 60%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.7) 0%,
+    rgba(0, 0, 0, 0.4) 60%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  animation: halftoneShimmer 18s ease-in-out infinite;
+}
+
+.dark .halftone-banner::before {
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(20, 20, 20, 0.92) 0%,
+      rgb(var(--cs-accent-rgb) / 0.11) 28%,
+      rgb(var(--cs-violet-rgb) / 0.16) 50%,
+      rgb(var(--cs-accent-rgb) / 0.1) 74%,
+      rgba(20, 20, 20, 0.94) 100%
+    ),
+    radial-gradient(rgb(var(--cs-accent-rgb) / 0.5) 1.05px, transparent 1.15px),
+    radial-gradient(rgb(var(--cs-violet-rgb) / 0.36) 0.9px, transparent 1.05px);
   -webkit-mask-image: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 0.95) 0%,
@@ -68,7 +254,6 @@
     rgba(0, 0, 0, 0.65) 58%,
     rgba(0, 0, 0, 0) 100%
   );
-  animation: halftoneShimmer 18s ease-in-out infinite;
 }
 
 .halftone-banner::after {
@@ -76,6 +261,15 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(248, 250, 252, 0.42) 70%,
+    rgba(248, 250, 252, 0.72) 100%
+  );
+}
+
+.dark .halftone-banner::after {
   background: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 0.22) 0%,
@@ -164,6 +358,25 @@
 }
 
 .cs-pipeline-shell {
+  background-color: #f0fdf4;
+  background-image:
+    radial-gradient(
+      ellipse 36% 120% at 0% 50%,
+      rgba(16, 185, 129, 0.14) 0%,
+      rgba(16, 185, 129, 0) 70%
+    ),
+    radial-gradient(
+      ellipse 36% 120% at 100% 50%,
+      rgba(16, 185, 129, 0.12) 0%,
+      rgba(16, 185, 129, 0) 70%
+    );
+  transition:
+    background-image 0.45s ease,
+    border-color 0.45s ease,
+    box-shadow 0.45s ease;
+}
+
+.dark .cs-pipeline-shell {
   background-color: #030705;
   background-image:
     radial-gradient(
@@ -176,13 +389,24 @@
       rgba(34, 197, 94, 0.14) 0%,
       rgba(34, 197, 94, 0) 70%
     );
-  transition:
-    background-image 0.45s ease,
-    border-color 0.45s ease,
-    box-shadow 0.45s ease;
 }
 
 .cs-pipeline-shell-error {
+  background-color: #fef2f2;
+  background-image:
+    radial-gradient(
+      ellipse 38% 125% at 0% 50%,
+      rgba(239, 68, 68, 0.16) 0%,
+      rgba(220, 38, 38, 0) 72%
+    ),
+    radial-gradient(
+      ellipse 38% 125% at 100% 50%,
+      rgba(220, 38, 38, 0.12) 0%,
+      rgba(239, 68, 68, 0) 72%
+    );
+}
+
+.dark .cs-pipeline-shell-error {
   background-color: #080303;
   background-image:
     radial-gradient(
@@ -637,6 +861,19 @@
   animation: cs-cube-rotate 10s linear infinite;
 }
 
+.cs-core-idle-edge {
+  border-color: var(--cs-accent);
+  background-color: rgb(var(--cs-accent-rgb) / 0.04);
+  box-shadow: 0 0 14px rgb(var(--cs-accent-rgb) / 0.2);
+}
+
+.cs-core-idle-orb {
+  background-color: var(--cs-accent);
+  box-shadow:
+    0 0 16px rgb(var(--cs-accent-rgb) / 0.8),
+    0 0 32px rgb(var(--cs-violet-rgb) / 0.45);
+}
+
 .cs-core-orb {
   animation: cs-core-pulse 2.2s ease-in-out infinite;
 }
@@ -840,6 +1077,132 @@
   .cs-x-draw-b {
     animation: none;
     stroke-dashoffset: 0;
+  }
+}
+
+/* Atmospheric perspective grid, radial glow drift, and spotlight cards */
+.cs-perspective-grid {
+  background-image:
+    linear-gradient(rgba(109, 40, 217, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(109, 40, 217, 0.22) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(520px) rotateX(62deg);
+  transform-origin: center bottom;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, transparent 78%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, transparent 78%);
+}
+
+.dark .cs-perspective-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, transparent 78%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, transparent 78%);
+}
+
+@keyframes cs-drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(6%, 5%) scale(1.08); }
+}
+
+@keyframes cs-drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-5%, -6%) scale(1.1); }
+}
+
+.cs-ambient-drift-a {
+  animation: cs-drift-a 16s ease-in-out infinite;
+}
+
+.cs-ambient-drift-b {
+  animation: cs-drift-b 20s ease-in-out infinite;
+}
+
+.cs-spotlight-glow {
+  opacity: var(--spot-opacity, 0);
+  transition: opacity 280ms ease;
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    var(--spot-color, rgba(255, 255, 255, 0.14)),
+    transparent 65%
+  );
+}
+
+/* Subtle horizontal monospace telemetry ticker */
+@keyframes cs-ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.cs-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: cs-ticker-scroll 28s linear infinite;
+}
+
+/* Flowing scanline sweep beam across active pipeline */
+@keyframes cs-scanline-sweep {
+  0% { transform: translateX(-100%); opacity: 0; }
+  20% { opacity: 0.75; }
+  80% { opacity: 0.75; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+.cs-scanline-beam {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(52, 211, 153, 0.22) 45%,
+    rgba(167, 243, 208, 0.42) 50%,
+    rgba(52, 211, 153, 0.22) 55%,
+    transparent 100%
+  );
+  animation: cs-scanline-sweep 2.2s ease-in-out infinite;
+}
+
+/* Full-screen reactive atmosphere during live investigation */
+@keyframes cs-screen-aura-pulse {
+  0%, 100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes cs-vertical-scan {
+  0% {
+    top: -4px;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    top: 100vh;
+    opacity: 0;
+  }
+}
+
+.cs-screen-aura {
+  animation: cs-screen-aura-pulse 1.6s ease-in-out infinite;
+}
+
+.cs-full-scanline {
+  animation: cs-vertical-scan 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-ambient-drift-a,
+  .cs-ambient-drift-b,
+  .cs-ticker-track,
+  .cs-scanline-beam,
+  .cs-screen-aura,
+  .cs-full-scanline {
+    animation: none;
   }
 }
 

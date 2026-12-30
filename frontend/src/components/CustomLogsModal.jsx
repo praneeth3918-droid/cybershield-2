@@ -180,23 +180,23 @@ export default function CustomLogsModal({ isOpen, onClose, onLoadLogs }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-sm dark:bg-black/80"
       role="dialog"
       aria-modal="true"
       aria-labelledby="custom-logs-title"
     >
-      <div className="w-full max-w-2xl overflow-hidden rounded-sm border border-[#262626] bg-[#0A0A0A] shadow-2xl shadow-black">
-        <div className="flex items-center justify-between border-b border-[#262626] px-5 py-4">
+      <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15 dark:border-[#262626] dark:bg-[#0A0A0A] dark:shadow-black">
+        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4 dark:border-[#262626] dark:bg-[#0D0E12]">
           <div className="flex items-center gap-2.5">
-            <FileJson2 className="h-4 w-4 text-cyan-300" />
+            <FileJson2 className="h-4 w-4 text-sky-600 dark:text-cyan-300" />
             <div>
               <h2
                 id="custom-logs-title"
-                className="font-serif text-xl font-normal tracking-tight text-white"
+                className="font-display text-xl font-semibold tracking-tight text-slate-900 dark:text-white"
               >
                 Load Custom Security Logs
               </h2>
-              <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+              <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500 dark:text-zinc-400">
                 Paste JSON array or upload a .json file
               </p>
             </div>
@@ -206,7 +206,7 @@ export default function CustomLogsModal({ isOpen, onClose, onLoadLogs }) {
             type="button"
             onClick={onClose}
             aria-label="Close custom logs modal"
-            className="glass-btn rounded-sm border border-[#27272A] bg-black p-1.5 text-zinc-400 hover:text-white"
+            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-[#27272A] dark:bg-black dark:text-zinc-400 dark:hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -218,7 +218,7 @@ export default function CustomLogsModal({ isOpen, onClose, onLoadLogs }) {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="glass-btn inline-flex items-center gap-1.5 rounded-sm border border-[#27272A] bg-black px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-zinc-200 hover:text-cyan-200"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-slate-700 transition hover:border-slate-300 hover:bg-slate-200 hover:text-slate-900 dark:border-[#27272A] dark:bg-black dark:text-zinc-200 dark:hover:text-cyan-200"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Upload .json
@@ -234,7 +234,7 @@ export default function CustomLogsModal({ isOpen, onClose, onLoadLogs }) {
               <button
                 type="button"
                 onClick={handleInsertSample}
-                className="glass-btn inline-flex items-center gap-1.5 rounded-sm border border-cyan-300/40 bg-cyan-300/10 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-cyan-200"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-sky-800 transition hover:bg-sky-100 dark:border-cyan-300/40 dark:bg-cyan-300/10 dark:text-cyan-200"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Insert Sample JSON
@@ -242,7 +242,7 @@ export default function CustomLogsModal({ isOpen, onClose, onLoadLogs }) {
             </div>
 
             {fileName && (
-              <span className="truncate font-mono text-[11px] text-zinc-400">
+              <span className="truncate font-mono text-[11px] text-slate-500 dark:text-zinc-400">
                 {fileName}
               </span>
             )}
@@ -251,7 +251,7 @@ export default function CustomLogsModal({ isOpen, onClose, onLoadLogs }) {
           <div>
             <label
               htmlFor="custom-logs-textarea"
-              className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500"
+              className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-zinc-500"
             >
               Expected fields (auto-inferred if missing): id, timestamp, source, severity, message — or paste raw text lines
             </label>
@@ -264,30 +264,30 @@ export default function CustomLogsModal({ isOpen, onClose, onLoadLogs }) {
                 setError("");
               }}
               placeholder={`[\n  {\n    "log_id": "LOG-001",\n    "timestamp": "2026-12-28T04:12:08Z",\n    "source": "idp-auth-01",\n    "severity": "HIGH",\n    "message": "Describe the security event..."\n  }\n]`}
-              className="w-full resize-y rounded-sm border border-[#27272A] bg-black p-3 font-mono text-xs leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-300 focus:outline-none"
+              className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none dark:border-[#27272A] dark:bg-black dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:border-cyan-300"
             />
           </div>
 
           {error && (
-            <div className="flex items-start gap-2 rounded-sm border border-rose-500/50 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-200">
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
+            <div className="flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2.5 text-xs text-rose-800 dark:border-rose-500/50 dark:bg-rose-500/10 dark:text-rose-200">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500 dark:text-rose-400" />
               <span>{error}</span>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#262626] bg-[#050505] px-5 py-3.5">
+        <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50 px-5 py-3.5 dark:border-[#262626] dark:bg-[#050505]">
           <button
             type="button"
             onClick={onClose}
-            className="glass-btn rounded-sm border border-[#27272A] bg-black px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-300 hover:text-white"
+            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-700 transition hover:bg-slate-100 dark:border-[#27272A] dark:bg-black dark:text-zinc-300 dark:hover:text-white"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleSubmit}
-            className="glass-btn-accent rounded-sm border border-white bg-white px-4 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-black hover:border-cyan-200 hover:bg-cyan-200"
+            className="rounded-lg border border-indigo-600 bg-indigo-600 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-indigo-700 dark:border-white dark:bg-white dark:text-black dark:hover:border-cyan-200 dark:hover:bg-cyan-200"
           >
             Load Custom Logs
           </button>

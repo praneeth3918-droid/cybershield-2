@@ -3,15 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CyberShield 2.0 — Self-Challenging AI Investigation</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>CyberShield 2.0</title>
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem("cs-theme");
+          var theme = saved === "light" ? "light" : "dark";
+          var root = document.documentElement;
+          if (theme === "dark") {
+            root.classList.add("dark");
+            root.setAttribute("data-theme", "dark");
+          } else {
+            root.classList.remove("dark");
+            root.setAttribute("data-theme", "light");
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-black text-white antialiased selection:bg-cyan-300/30 selection:text-cyan-100">
+  <body class="bg-background text-text antialiased transition-colors duration-300 selection:bg-accent/25 selection:text-text">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

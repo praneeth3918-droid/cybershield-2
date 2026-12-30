@@ -1,38 +1,49 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ShieldAlert,
   Play,
   ChevronDown,
   Loader2,
   FileJson2,
+  Sun,
+  Moon,
+  RotateCcw,
 } from "lucide-react";
 import WireframeWaveCanvas from "./WireframeWaveCanvas.jsx";
-import GlassCoreCube from "./GlassCoreCube.jsx";
+import CyberShieldLogo from "./CyberShieldLogo.jsx";
+import { useTheme } from "../context/ThemeContext.jsx";
 
 const CRITICALITY_STYLES = {
   critical: {
     investigateHover:
-      "border-red-500/45 transition-all duration-200 ease-out hover:border-red-500/70 hover:bg-red-500/20 hover:text-red-100 hover:shadow-[0_0_20px_rgba(239,68,68,0.45)]",
-    optionHover: "border-transparent text-zinc-200 hover:bg-red-500/15 hover:border-l-red-500 hover:text-red-100",
-    activeOption: "bg-red-500/15 border-l-red-500 text-red-100",
+      "border-red-500/45 transition-all duration-200 ease-out hover:border-red-500/70 hover:bg-red-600 hover:text-white hover:shadow-[0_0_20px_rgba(239,68,68,0.45)] dark:hover:bg-red-500/20 dark:hover:text-red-100",
+    optionHover:
+      "border-transparent text-slate-700 hover:bg-red-50 hover:border-l-red-500 hover:text-red-900 dark:text-zinc-200 dark:hover:bg-red-500/15 dark:hover:text-red-100",
+    activeOption:
+      "bg-red-50 border-l-red-500 text-red-900 dark:bg-red-500/15 dark:text-red-100",
   },
   high: {
     investigateHover:
-      "border-orange-500/45 transition-all duration-200 ease-out hover:border-orange-500/70 hover:bg-orange-500/20 hover:text-orange-100 hover:shadow-[0_0_20px_rgba(249,115,22,0.45)]",
-    optionHover: "border-transparent text-zinc-200 hover:bg-orange-500/15 hover:border-l-orange-400 hover:text-orange-100",
-    activeOption: "bg-orange-500/15 border-l-orange-400 text-orange-100",
+      "border-orange-500/45 transition-all duration-200 ease-out hover:border-orange-500/70 hover:bg-orange-600 hover:text-white hover:shadow-[0_0_20px_rgba(249,115,22,0.45)] dark:hover:bg-orange-500/20 dark:hover:text-orange-100",
+    optionHover:
+      "border-transparent text-slate-700 hover:bg-orange-50 hover:border-l-orange-500 hover:text-orange-900 dark:text-zinc-200 dark:hover:bg-orange-500/15 dark:hover:border-l-orange-400 dark:hover:text-orange-100",
+    activeOption:
+      "bg-orange-50 border-l-orange-500 text-orange-900 dark:bg-orange-500/15 dark:border-l-orange-400 dark:text-orange-100",
   },
   medium: {
     investigateHover:
-      "border-amber-400/45 transition-all duration-200 ease-out hover:border-amber-400/70 hover:bg-amber-400/20 hover:text-amber-100 hover:shadow-[0_0_18px_rgba(251,191,36,0.4)]",
-    optionHover: "border-transparent text-zinc-200 hover:bg-amber-400/15 hover:border-l-amber-400 hover:text-amber-100",
-    activeOption: "bg-amber-400/15 border-l-amber-400 text-amber-100",
+      "border-amber-400/50 transition-all duration-200 ease-out hover:border-amber-500 hover:bg-amber-500 hover:text-white hover:shadow-[0_0_18px_rgba(251,191,36,0.4)] dark:hover:bg-amber-400/20 dark:hover:text-amber-100",
+    optionHover:
+      "border-transparent text-slate-700 hover:bg-amber-50 hover:border-l-amber-500 hover:text-amber-900 dark:text-zinc-200 dark:hover:bg-amber-400/15 dark:hover:border-l-amber-400 dark:hover:text-amber-100",
+    activeOption:
+      "bg-amber-50 border-l-amber-500 text-amber-900 dark:bg-amber-400/15 dark:border-l-amber-400 dark:text-amber-100",
   },
   low: {
     investigateHover:
-      "border-emerald-400/40 transition-all duration-200 ease-out hover:border-emerald-400/60 hover:bg-emerald-500/15 hover:text-emerald-100 hover:shadow-[0_0_18px_rgba(16,185,129,0.3)]",
-    optionHover: "border-transparent text-zinc-200 hover:bg-emerald-500/15 hover:border-l-emerald-400 hover:text-emerald-100",
-    activeOption: "bg-emerald-500/15 border-l-emerald-400 text-emerald-100",
+      "border-emerald-500/45 transition-all duration-200 ease-out hover:border-emerald-600 hover:bg-emerald-600 hover:text-white hover:shadow-[0_0_18px_rgba(16,185,129,0.3)] dark:border-emerald-400/40 dark:hover:border-emerald-400/60 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-100",
+    optionHover:
+      "border-transparent text-slate-700 hover:bg-emerald-50 hover:border-l-emerald-500 hover:text-emerald-900 dark:text-zinc-200 dark:hover:bg-emerald-500/15 dark:hover:border-l-emerald-400 dark:hover:text-emerald-100",
+    activeOption:
+      "bg-emerald-50 border-l-emerald-500 text-emerald-900 dark:bg-emerald-500/15 dark:border-l-emerald-400 dark:text-emerald-100",
   },
 };
 
@@ -79,9 +90,10 @@ function getCriticalityStyle(scenario, investigation = null) {
 function getGlobalStatusPill(investigation) {
   if (!investigation) {
     return {
-      label: "READY · MULTI-MODEL",
-      classes: "border-zinc-700 bg-black/90 text-zinc-400",
-      dot: "bg-cyan-300",
+      label: "Ready",
+      classes:
+        "border border-emerald-400/80 bg-emerald-50/90 text-emerald-700 shadow-[0_0_16px_rgba(16,185,129,0.32)] dark:border-emerald-400/50 dark:bg-emerald-500/15 dark:text-emerald-300 dark:shadow-[0_0_18px_rgba(16,185,129,0.35)]",
+      dot: "h-2 w-2 animate-pulse bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.85)]",
     };
   }
   const providers = investigation.providers;
@@ -99,23 +111,25 @@ function getGlobalStatusPill(investigation) {
   );
   if (activeLive.includes("GEMINI") && activeLive.includes("GROQ")) {
     return {
-      label: "LIVE · MULTI-MODEL",
+      label: "Live · Gemini + Groq",
       classes:
-        "border-emerald-400/70 bg-emerald-500/15 text-emerald-200 shadow-[0_0_16px_rgba(34,197,94,0.3)]",
-      dot: "animate-pulse bg-emerald-400 shadow-[0_0_8px_rgba(74,222,128,0.9)]",
+        "border-emerald-400/80 bg-emerald-50/90 text-emerald-700 shadow-[0_0_16px_rgba(16,185,129,0.32)] dark:border-emerald-400/50 dark:bg-emerald-500/15 dark:text-emerald-300 dark:shadow-[0_0_18px_rgba(16,185,129,0.35)]",
+      dot: "h-2 w-2 animate-pulse bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.85)]",
     };
   }
   if (activeLive.length === 1) {
     return {
       label: `LIVE · ${activeLive[0]}`,
-      classes: "border-cyan-300/60 bg-cyan-300/15 text-cyan-200",
-      dot: "bg-cyan-300",
+      classes:
+        "border-sky-300 bg-sky-50 text-sky-800 shadow-[0_0_14px_rgba(2,132,199,0.22)] dark:border-accent/60 dark:bg-accent/15 dark:text-accent",
+      dot: "h-2 w-2 animate-pulse bg-sky-500 dark:bg-accent",
     };
   }
   return {
-    label: "MOCK MODE (BACKUP)",
-    classes: "border-slate-700 bg-slate-900 text-slate-400",
-    dot: "bg-slate-500",
+    label: "Demo mode",
+    classes:
+      "border-slate-200 bg-slate-100 text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-400",
+    dot: "h-1.5 w-1.5 bg-slate-400 dark:bg-zinc-500",
   };
 }
 
@@ -127,10 +141,14 @@ export default function TopBar({
   isCustomActive,
   onInvestigate,
   onInvestigateScenario,
+  onGoHome,
+  onReplayIntro,
+  showControls = true,
   isInvestigating,
   investigation,
   disabled,
 }) {
+  const { isDark, toggleTheme } = useTheme();
   const [pickerOpen, setPickerOpen] = useState(false);
   const pickerRef = useRef(null);
 
@@ -161,32 +179,53 @@ export default function TopBar({
   const statusPill = getGlobalStatusPill(investigation);
 
   return (
-    <header className="halftone-banner relative z-30 shrink-0 border-b border-[#262626]">
+    <header className="halftone-banner cs-topbar relative z-30 shrink-0 border-b border-slate-200 bg-white/85 text-slate-900 backdrop-blur-md transition-colors duration-300 dark:border-white/10 dark:bg-[#08090A]/80 dark:text-white">
       <WireframeWaveCanvas />
       <div className="relative z-10 mx-auto flex min-h-[56px] max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6 xl:h-[58px] xl:flex-nowrap">
-        {/* Brand Logo + 3D Wireframe Glass Core */}
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="hidden sm:flex">
-            <GlassCoreCube
-              verdict={investigation?.evidenceAuditor?.verdict}
-              size="sm"
-            />
-          </div>
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-cyan-300/45 bg-black/85 text-cyan-300 sm:hidden">
-            <ShieldAlert className="h-4 w-4" />
-          </div>
-          <div className="flex items-baseline gap-2.5 min-w-0">
-            <h1 className="truncate font-serif text-2xl font-normal leading-none tracking-tight text-white">
+        {/* Brand Logo with Layered Glowing Shield */}
+        <button
+          type="button"
+          onClick={onGoHome}
+          className="flex min-w-0 items-center gap-2.5 rounded-lg text-left transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+          title="Back to Home"
+        >
+          <CyberShieldLogo className="h-8 w-8 shrink-0" isDark={isDark} idPrefix="cs-nav-shield" />
+          <div className="flex min-w-0 items-baseline gap-2.5">
+            <h1 className="truncate font-display text-2xl font-medium leading-none tracking-[0.04em] text-slate-900 dark:text-white">
               CyberShield 2.0
             </h1>
-            <span className="hidden text-[10px] font-medium uppercase tracking-[0.2em] text-cyan-200/80 lg:inline">
-              Command Center
+            <span className="hidden text-xs font-medium text-slate-500 dark:text-slate-400 lg:inline">
+              {showControls ? "Investigation" : "Log review"}
             </span>
           </div>
-        </div>
+        </button>
 
         {/* Right Controls */}
         <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
+          {onReplayIntro && (
+            <button
+              type="button"
+              onClick={onReplayIntro}
+              title="Replay intro animation"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[10px] font-medium text-slate-600 shadow-sm transition-colors duration-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:border-white/10 dark:bg-surface dark:text-muted dark:shadow-none dark:hover:border-accent/50 dark:hover:text-text"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span className="hidden sm:inline">Replay intro</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors duration-200 hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-surface dark:text-text dark:shadow-none dark:hover:border-accent/55 dark:hover:bg-surface-raised"
+          >
+            {isDark ? <Sun className="h-3.5 w-3.5 text-amber-300" /> : <Moon className="h-3.5 w-3.5 text-violet" />}
+          </button>
+
+          {showControls && (
+          <>
           {/* Compact Scenario Selector with Hover-to-Investigate Popover */}
           <div ref={pickerRef} className="group relative">
             <div className="flex items-center gap-1.5">
@@ -196,7 +235,7 @@ export default function TopBar({
                 aria-expanded={pickerOpen}
                 onClick={() => setPickerOpen((prev) => !prev)}
                 disabled={disabled || scenarios.length === 0}
-                className="inline-flex max-w-[260px] items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-white backdrop-blur-md transition-all duration-300 ease-out hover:border-white/25 hover:bg-white/10 hover:shadow-[0_8px_30px_rgba(0,0,0,0.35)] focus:border-white/30 focus:bg-white/10 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex max-w-[260px] items-center justify-between gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-slate-800 shadow-sm backdrop-blur-md transition-all duration-200 ease-out hover:border-slate-300 hover:bg-slate-50 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-surface dark:text-text dark:shadow-none dark:hover:border-accent/55 dark:hover:bg-surface-raised dark:hover:shadow-[0_8px_30px_rgba(0,0,0,0.35)]"
               >
                 <span className="truncate">
                   {activeScenario?.label ||
@@ -204,8 +243,8 @@ export default function TopBar({
                     "Select Scenario"}
                 </span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform duration-200 ${
-                    pickerOpen ? "rotate-180 text-white" : ""
+                  className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform duration-200 dark:text-muted ${
+                    pickerOpen ? "rotate-180 text-accent" : ""
                   }`}
                 />
               </button>
@@ -215,9 +254,9 @@ export default function TopBar({
               <div
                 role="listbox"
                 aria-label="Security scenarios"
-                className="absolute right-0 top-full z-50 mt-2 w-[310px] overflow-hidden rounded-2xl border border-white/15 bg-black/45 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
+                className="absolute right-0 top-full z-50 mt-2 w-[310px] overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur-2xl dark:border-white/10 dark:bg-surface/95 dark:shadow-[0_20px_50px_rgba(0,0,0,0.6)]"
               >
-                <div className="px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-400">
+                <div className="px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-muted">
                   Select Scenario
                 </div>
                 <ul className="space-y-1">
@@ -241,7 +280,7 @@ export default function TopBar({
                           <p className="truncate text-xs font-semibold">
                             {scenario.label || scenario.name}
                           </p>
-                          <p className="truncate font-mono text-[10px] text-zinc-400">
+                          <p className="truncate font-mono text-[10px] text-slate-500 dark:text-zinc-400">
                             {scenario.logs?.length ?? 0} logs
                           </p>
                         </button>
@@ -257,10 +296,10 @@ export default function TopBar({
             type="button"
             onClick={onOpenCustomLogs}
             disabled={disabled || isInvestigating}
-            className={`glass-btn inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] shadow-sm transition-all duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-50 dark:shadow-none ${
               isCustomActive
-                ? "border-cyan-300 bg-cyan-300/15 text-cyan-200"
-                : "border-[#27272A] bg-black/90 text-zinc-200"
+                ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-accent/60 dark:bg-accent/15 dark:text-accent"
+                : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-surface dark:text-text dark:hover:border-accent/50 dark:hover:bg-surface-raised"
             }`}
           >
             <FileJson2 className="h-3.5 w-3.5" />
@@ -269,9 +308,9 @@ export default function TopBar({
 
           {/* Dynamic LIVE MULTI-MODEL / MOCK Status Pill */}
           <span
-            className={`hidden items-center gap-1.5 whitespace-nowrap rounded-sm border px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] md:inline-flex ${statusPill.classes}`}
+            className={`hidden items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] transition-all duration-300 md:inline-flex ${statusPill.classes}`}
           >
-            <span className={`inline-block h-1.5 w-1.5 rounded-full ${statusPill.dot}`} />
+            <span className={`inline-block shrink-0 rounded-full ${statusPill.dot}`} />
             {statusPill.label}
           </span>
 
@@ -280,7 +319,7 @@ export default function TopBar({
             type="button"
             onClick={onInvestigate}
             disabled={disabled || isInvestigating || !selectedScenarioId}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border bg-white px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-black backdrop-blur-md hover:-translate-y-0.5 hover:scale-[1.03] active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-white/40 disabled:cursor-not-allowed disabled:opacity-50 ${activeCriticality.investigateHover}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border bg-indigo-600 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white shadow-sm backdrop-blur-md hover:-translate-y-0.5 hover:scale-[1.03] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-accent dark:text-text ${activeCriticality.investigateHover}`}
           >
             {isInvestigating ? (
               <>
@@ -294,6 +333,8 @@ export default function TopBar({
               </>
             )}
           </button>
+          </>
+          )}
         </div>
       </div>
     </header>

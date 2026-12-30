@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import Lenis from "lenis";
 import {
   Activity,
   AlertCircle,
@@ -7,6 +9,12 @@ import {
   Users,
 } from "lucide-react";
 import TopBar from "./components/TopBar.jsx";
+import HeroSection from "./components/HeroSection.jsx";
+import AtmosphericBackdrop from "./components/AtmosphericBackdrop.jsx";
+import SpotlightCard from "./components/SpotlightCard.jsx";
+import ShieldLoader from "./components/ShieldLoader.jsx";
+import CyberGlobeHero from "./components/CyberGlobeHero.jsx";
+import { useTheme } from "./context/ThemeContext.jsx";
 import LogViewer from "./components/LogViewer.jsx";
 import IncidentStoryboard from "./components/IncidentStoryboard.jsx";
 import InvestigatorCard from "./components/InvestigatorCard.jsx";
@@ -15,7 +23,7 @@ import CustomLogsModal from "./components/CustomLogsModal.jsx";
 import PipelineProgress from "./components/PipelineProgress.jsx";
 import StatusFlashOverlay from "./components/StatusFlashOverlay.jsx";
 import EvidenceConvergenceStage from "./components/EvidenceConvergenceStage.jsx";
-import BinaryMatrixPreloader from "./components/BinaryMatrixPreloader.jsx";
+import InvestigationAtmosphereOverlay from "./components/InvestigationAtmosphereOverlay.jsx";
 const API_URL = import.meta.env.VITE_API_URL || "";
 
 const CUSTOM_SCENARIO_ID = "custom-logs";
@@ -28,10 +36,44 @@ const TABS = [
 ];
 
 export default function App() {
+  const { isDark } = useTheme();
   const [presetScenarios, setPresetScenarios] = useState([]);
   const [customScenario, setCustomScenario] = useState(null);
   const [selectedScenarioId, setSelectedScenarioId] = useState("");
-  const [activeTab, setActiveTab] = useState("storyboard");
+  const [showIntro, setShowIntro] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        return false;
+      }
+      if (window.location.hash.replace(/^#\/?/, "").length > 0) {
+        return false;
+      }
+      return window.sessionStorage.getItem("cs-intro-seen") !== "1";
+    } catch {
+      return false;
+    }
+  });
+  const [heroDocked, setHeroDocked] = useState(!showIntro);
+  const heroShieldRef = useRef(null);
+  const [pageView, setPageView] = useState(() => {
+    if (typeof window !== "undefined") {
+      const h = window.location.hash.replace(/^#\/?/, "");
+      if (["dashboard", "storyboard", "investigators", "verdict", "logs"].includes(h)) {
+        return "dashboard";
+      }
+    }
+    return "landing";
+  });
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window !== "undefined") {
+      const h = window.location.hash.replace(/^#\/?/, "");
+      if (["storyboard", "investigators", "verdict", "logs"].includes(h)) {
+        return h;
+      }
+    }
+    return "storyboard";
+  });
   const [highlightedLogId, setHighlightedLogId] = useState(null);
   const [investigation, setInvestigation] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -42,11 +84,11 @@ export default function App() {
   const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
   const [flashStatus, setFlashStatus] = useState(null);
   const [isFlashFading, setIsFlashFading] = useState(false);
-  const [showPreloader, setShowPreloader] = useState(true);
   const [error, setError] = useState("");
   const stepTimersRef = useRef([]);
   const flashTimersRef = useRef([]);
   const weighTimerRef = useRef(null);
+  const dashboardRef = useRef(null);
 
   function clearWeighTimer() {
     if (weighTimerRef.current !== null) {
@@ -109,11 +151,48 @@ export default function App() {
     }
 
     fetchScenarios();
+
+    // Silky cinematic smooth scrolling via Lenis (disabled for reduced motion)
+    const prefersReduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    let lenisInstance = null;
+    let lenisRaf = null;
+
+    if (!prefersReduced) {
+      lenisInstance = new Lenis({
+        duration: 1.05,
+        smoothWheel: true,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      });
+      const raf = (time) => {
+        lenisInstance.raf(time);
+        lenisRaf = window.requestAnimationFrame(raf);
+      };
+      lenisRaf = window.requestAnimationFrame(raf);
+    }
+
+    // Sync browser Back/Forward with hash routing between Landing page and Command Center
+    const handleHashChange = () => {
+      const h = window.location.hash.replace(/^#\/?/, "");
+      if (["storyboard", "investigators", "verdict", "logs"].includes(h)) {
+        setPageView("dashboard");
+        setActiveTab(h);
+      } else if (h === "dashboard") {
+        setPageView("dashboard");
+      } else {
+        setPageView("landing");
+      }
+    };
+    window.addEventListener("hashchange", handleHashChange);
+
     return () => {
       isMounted = false;
+      window.removeEventListener("hashchange", handleHashChange);
       clearStepTimers();
       clearFlashTimers();
       clearWeighTimer();
+      if (lenisRaf !== null) window.cancelAnimationFrame(lenisRaf);
+      lenisInstance?.destroy();
     };
   }, []);
 
@@ -180,7 +259,9 @@ export default function App() {
 
     setSelectedScenarioId(targetScenario.id);
     setHighlightedLogId(null);
+    setPageView("dashboard");
     setActiveTab("investigators");
+    window.history.replaceState(null, "", "#/investigators");
 
     try {
       setInvestigation(null);
@@ -276,13 +357,62 @@ export default function App() {
     return runInvestigationForScenario(selectedScenario);
   }
 
+  function handleOpenCommandCenter() {
+    setPageView("dashboard");
+    setActiveTab("storyboard");
+    window.history.pushState(null, "", "#/storyboard");
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  function handleGoHome() {
+    setPageView("landing");
+    window.history.pushState(null, "", "#/");
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  function handleReplayIntro() {
+    try {
+      window.sessionStorage.removeItem("cs-intro-seen");
+    } catch {
+      // ignore
+    }
+    setPageView("landing");
+    window.history.replaceState(null, "", "#/");
+    setHeroDocked(false);
+    setShowIntro(true);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  function handleSwitchTab(tabId) {
+    setActiveTab(tabId);
+    window.history.replaceState(null, "", `#/${tabId}`);
+  }
+
   const isInvestigating = pipelinePhase === "running";
   const isBusy = isInvestigating || pipelinePhase === "weighing";
   const showPipelineBanner = isInvestigating || Boolean(failedStep);
   const logCount = selectedScenario?.logs?.length ?? 0;
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <MotionConfig reducedMotion="user">
+    <div className="relative min-h-screen bg-background text-text">
+      <AtmosphericBackdrop
+        verdict={investigation?.evidenceAuditor?.verdict}
+        hasFault={Boolean(failedStep)}
+        isDark={isDark}
+      />
+
+      {/* Persistent revolving Earth + orbiting Shield drifting behind all dashboard tabs */}
+      {pageView === "dashboard" && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center overflow-hidden opacity-[0.62] transition-opacity duration-500 dark:opacity-[0.64]"
+        >
+          <CyberGlobeHero backgroundMode isDark={isDark} />
+        </div>
+      )}
+
+      <div className="relative z-10">
       <TopBar
         scenarios={allScenarios}
         selectedScenarioId={selectedScenarioId}
@@ -291,18 +421,49 @@ export default function App() {
         isCustomActive={selectedScenarioId === CUSTOM_SCENARIO_ID}
         onInvestigate={handleInvestigate}
         onInvestigateScenario={runInvestigationForScenario}
+        onGoHome={handleGoHome}
+        onReplayIntro={handleReplayIntro}
+        showControls={pageView === "dashboard"}
         isInvestigating={isInvestigating}
         investigation={investigation}
         disabled={isLoading || isBusy}
       />
 
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
-        {/* Floating Glass Tab Bar */}
+      <AnimatePresence mode="wait">
+      {pageView === "landing" ? (
+        <motion.div
+          key="page-landing"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <HeroSection
+            onOpenCommandCenter={handleOpenCommandCenter}
+            verdict={investigation?.evidenceAuditor?.verdict}
+            heroShieldRef={heroShieldRef}
+            shieldVisible={!showIntro}
+            contentVisible={heroDocked}
+            isDark={isDark}
+          />
+        </motion.div>
+      ) : (
+      <motion.main
+        key="page-dashboard"
+        id="command-center"
+        ref={dashboardRef}
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -10 }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+        className="mx-auto flex min-h-[calc(100vh-58px)] w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6"
+      >
+        {/* Floating Glass Tab Bar with shared-layout spring pill */}
         <div className="flex justify-center">
           <nav
             role="tablist"
             aria-label="Investigation views"
-            className="inline-flex flex-wrap justify-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1.5 shadow-xl backdrop-blur-xl"
+            className="inline-flex flex-wrap justify-center gap-1 rounded-full border border-slate-300/75 bg-white/45 p-1.5 shadow-[0_8px_32px_rgba(109,40,217,0.10)] backdrop-blur-xl dark:border-white/15 dark:bg-white/[0.06] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)] dark:backdrop-blur-xl"
           >
             {TABS.map((tab) => {
               const Icon = tab.icon;
@@ -313,21 +474,28 @@ export default function App() {
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`glass-btn inline-flex items-center gap-2 rounded-full border px-4 py-2 font-display text-xs font-semibold tracking-tight sm:text-sm ${
+                  onClick={() => handleSwitchTab(tab.id)}
+                  className={`relative inline-flex items-center gap-2 rounded-full px-4 py-2 font-display text-xs font-semibold tracking-tight transition-colors sm:text-sm ${
                     isActive
-                      ? "border-white/30 bg-white text-black shadow-lg shadow-white/10"
-                      : "border-transparent text-zinc-400 hover:text-white"
+                      ? "text-slate-900 dark:text-white"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{tab.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="cs-active-tab-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full border border-violet-300/80 bg-white/85 shadow-[0_0_14px_rgba(124,58,237,0.18)] backdrop-blur-md transition-all duration-300 dark:border-violet-400/40 dark:bg-white/15 dark:shadow-[0_0_16px_rgba(168,85,247,0.25)] dark:backdrop-blur-md"
+                    />
+                  )}
+                  <Icon className="relative z-10 h-3.5 w-3.5" />
+                  <span className="relative z-10">{tab.label}</span>
                   {tab.id === "logs" && (
                     <span
-                      className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                      className={`relative z-10 rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
                         isActive
-                          ? "bg-black/10 text-black"
-                          : "bg-white/10 text-zinc-300"
+                          ? "bg-slate-200/90 text-slate-900 dark:bg-white/20 dark:text-white"
+                          : "bg-white/60 text-slate-700 dark:bg-white/10 dark:text-zinc-300"
                       }`}
                     >
                       {logCount}
@@ -340,8 +508,8 @@ export default function App() {
         </div>
 
         {error && !showPipelineBanner && (
-          <div className="flex items-center gap-2.5 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 backdrop-blur-xl">
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+          <div className="flex items-center gap-2.5 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800 backdrop-blur-xl dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-500 dark:text-rose-400" />
             <span>{error}</span>
           </div>
         )}
@@ -356,28 +524,41 @@ export default function App() {
           />
         )}
 
-        {/* Active Tab View (Single-View Layout) */}
+        {/* Active Tab View (Smooth AnimatePresence Transitions, razor-sharp flat text) */}
+        <AnimatePresence mode="wait">
         {activeTab === "storyboard" && (
-          <div
+          <motion.div
             key="tab-storyboard"
-            className="cs-tab-enter rounded-2xl border border-white/10 bg-white/[0.04] p-2 backdrop-blur-xl"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="rounded-2xl border-2 border-violet-300/80 border-t-violet-500 bg-white/65 p-2 shadow-[0_0_24px_rgba(124,58,237,0.12)] backdrop-blur-xl transition-all duration-300 dark:border-violet-400/35 dark:border-t-violet-400 dark:bg-[#0D0E12]/65 dark:shadow-[0_0_28px_rgba(168,85,247,0.16)] dark:backdrop-blur-xl"
           >
             <IncidentStoryboard
               logs={selectedScenario?.logs ?? []}
               investigation={investigation}
               highlightedLogId={highlightedLogId}
+              onJumpToLog={handleFocusLog}
               onInvestigate={handleInvestigate}
               isInvestigating={isInvestigating}
             />
-          </div>
+          </motion.div>
         )}
 
         {activeTab === "investigators" && (
-          <div
+          <motion.div
             key="tab-investigators"
-            className="cs-tab-enter grid gap-5 lg:grid-cols-2"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="grid gap-5 lg:grid-cols-2"
           >
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl">
+            <SpotlightCard
+              spotlightColor="rgba(244, 63, 94, 0.14)"
+              className="rounded-2xl"
+            >
               <InvestigatorCard
                 title="Threat Investigator"
                 variant="threat"
@@ -388,8 +569,11 @@ export default function App() {
                 highlightedLogId={highlightedLogId}
                 onSelectLog={handleFocusLog}
               />
-            </div>
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl">
+            </SpotlightCard>
+            <SpotlightCard
+              spotlightColor="rgba(16, 185, 129, 0.14)"
+              className="rounded-2xl"
+            >
               <InvestigatorCard
                 title="Counter Investigator"
                 variant="counter"
@@ -400,24 +584,42 @@ export default function App() {
                 highlightedLogId={highlightedLogId}
                 onSelectLog={handleFocusLog}
               />
-            </div>
-          </div>
+            </SpotlightCard>
+          </motion.div>
         )}
 
         {activeTab === "verdict" && (
-          <div key="tab-verdict" className="space-y-5">
-            <AuditorPanel investigation={investigation} />
+          <motion.div
+            key="tab-verdict"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-5"
+          >
+            <SpotlightCard
+              spotlightColor={
+                String(investigation?.evidenceAuditor?.verdict || "").toLowerCase().includes("malicious")
+                  ? "rgba(239, 68, 68, 0.14)"
+                  : String(investigation?.evidenceAuditor?.verdict || "").toLowerCase().includes("benign")
+                    ? "rgba(16, 185, 129, 0.14)"
+                    : "rgba(245, 158, 11, 0.12)"
+              }
+              className="rounded-2xl"
+            >
+              <AuditorPanel investigation={investigation} />
+            </SpotlightCard>
 
             {investigation && (
-              <section className="cs-tab-enter rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
+              <section className="cs-tab-enter rounded-2xl border border-slate-300/80 bg-white/65 p-5 shadow-md shadow-slate-900/5 backdrop-blur-xl transition-all duration-300 dark:border-white/10 dark:bg-[#0D0E12]/65 dark:shadow-none dark:backdrop-blur-xl">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-base font-semibold text-white">
+                  <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">
                     Threat vs. Counter Findings
                   </h3>
                   <button
                     type="button"
                     onClick={() => setActiveTab("investigators")}
-                    className="glass-btn rounded-full border border-white/15 bg-black/40 px-3.5 py-1 font-display text-xs font-semibold text-zinc-200"
+                    className="rounded-full border border-slate-200 bg-slate-100 px-3.5 py-1 font-display text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-200 hover:text-slate-900 dark:border-white/15 dark:bg-black/40 dark:text-zinc-200 dark:hover:border-white/30 dark:hover:text-white"
                   >
                     <span>Open Full Investigators View</span>
                   </button>
@@ -429,15 +631,17 @@ export default function App() {
                       label: "Threat Investigator",
                       stance: investigation.threatInvestigator?.stance || "Threat hypothesis",
                       data: investigation.threatInvestigator,
-                      border: "border-rose-500/25 bg-rose-500/[0.04]",
-                      tag: "text-rose-300",
+                      border:
+                        "border-rose-200 bg-rose-50/70 dark:border-rose-500/25 dark:bg-rose-500/[0.04]",
+                      tag: "text-rose-700 dark:text-rose-300",
                     },
                     {
                       label: "Counter Investigator",
                       stance: investigation.counterInvestigator?.stance || "Counter hypothesis",
                       data: investigation.counterInvestigator,
-                      border: "border-emerald-500/25 bg-emerald-500/[0.04]",
-                      tag: "text-emerald-300",
+                      border:
+                        "border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/25 dark:bg-emerald-500/[0.04]",
+                      tag: "text-emerald-700 dark:text-emerald-300",
                     },
                   ].map((side) => {
                     const firstClaim = side.data?.claims?.[0];
@@ -460,15 +664,15 @@ export default function App() {
                             >
                               {side.label}
                             </span>
-                            <p className="mt-0.5 text-[10px] text-zinc-400">
+                            <p className="mt-0.5 text-[10px] text-slate-600 dark:text-zinc-400">
                               {side.stance}
                             </p>
                           </div>
-                          <span className="rounded-full border border-white/10 bg-black/40 px-2 py-0.5 font-mono text-[10px] text-zinc-300">
+                          <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] text-slate-700 dark:border-white/10 dark:bg-black/40 dark:text-zinc-300">
                             {side.data?.confidence || "Low"} Conf.
                           </span>
                         </div>
-                        <p className="text-sm font-medium leading-snug text-white">
+                        <p className="text-sm font-medium leading-snug text-slate-900 dark:text-white">
                           {firstClaim?.statement ||
                             side.data?.headline ||
                             side.data?.summary ||
@@ -481,7 +685,7 @@ export default function App() {
                                 key={id}
                                 type="button"
                                 onClick={() => handleFocusLog(id)}
-                                className="rounded-md border border-white/15 bg-black/50 px-2 py-0.5 font-mono text-[10px] text-zinc-200 transition hover:border-cyan-300/60 hover:text-cyan-200"
+                                className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] text-slate-700 transition hover:border-sky-400 hover:text-sky-700 dark:border-white/15 dark:bg-black/50 dark:text-zinc-200 dark:hover:border-cyan-300/60 dark:hover:text-cyan-200"
                               >
                                 {id}
                               </button>
@@ -494,13 +698,17 @@ export default function App() {
                 </div>
               </section>
             )}
-          </div>
+          </motion.div>
         )}
 
         {activeTab === "logs" && (
-          <div
+          <motion.div
             key="tab-logs"
-            className="cs-tab-enter overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="rounded-2xl"
           >
             <LogViewer
               scenario={selectedScenario}
@@ -509,9 +717,12 @@ export default function App() {
               onInvestigate={handleInvestigate}
               isInvestigating={isInvestigating}
             />
-          </div>
+          </motion.div>
         )}
-      </main>
+        </AnimatePresence>
+      </motion.main>
+      )}
+      </AnimatePresence>
 
       <CustomLogsModal
         isOpen={isCustomModalOpen}
@@ -521,13 +732,29 @@ export default function App() {
 
       <StatusFlashOverlay status={flashStatus} isFading={isFlashFading} />
 
+      <InvestigationAtmosphereOverlay
+        isRunning={isInvestigating}
+        activeStep={pipelineStep}
+        hasFault={Boolean(failedStep)}
+      />
+
       {pipelinePhase === "weighing" && investigation && (
         <EvidenceConvergenceStage investigation={investigation} />
       )}
 
-      {showPreloader && (
-        <BinaryMatrixPreloader onDone={() => setShowPreloader(false)} />
+      {showIntro && (
+        <ShieldLoader
+          targetRef={heroShieldRef}
+          isDark={isDark}
+          onDockStart={() => setHeroDocked(true)}
+          onComplete={() => {
+            setHeroDocked(true);
+            setShowIntro(false);
+          }}
+        />
       )}
+      </div>
     </div>
+    </MotionConfig>
   );
 }

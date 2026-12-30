@@ -36,7 +36,7 @@ export default function StatusFlashOverlay({ status, isFading }) {
           />
         </div>
 
-        <span className="cs-flash-pop rounded-sm border border-red-500/70 bg-red-950/80 px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-[0.24em] text-red-200 shadow-[0_0_24px_rgba(239,68,68,0.45)]">
+        <span className="cs-flash-pop rounded-sm border border-rose-500/70 bg-rose-50/95 px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-[0.24em] text-rose-800 ring-2 ring-rose-500/70 shadow-lg shadow-rose-500/30 dark:border-red-500/70 dark:bg-red-950/80 dark:text-red-200 dark:ring-0 dark:shadow-[0_0_24px_rgba(239,68,68,0.45)]">
           PIPELINE FAULT DETECTED
         </span>
       </div>

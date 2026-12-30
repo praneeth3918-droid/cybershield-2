@@ -3,6 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
 import dotenv from "dotenv";
 import {
   THREAT_INVESTIGATOR_PROMPT,
@@ -21,9 +23,63 @@ dotenv.config({ path: path.join(__dirname, ".env") });
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
+const MAX_CUSTOM_LOGS = 50;
+const MAX_LOG_MESSAGE_LEN = 1000;
 
-app.use(cors());
-app.use(express.json());
+// Behind Render/reverse proxies so req.ip reflects the real client IP for rate limiting
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+// Security headers (CSP disabled on JSON API to avoid interfering with API clients)
+app.use(helmet({ contentSecurityPolicy: false }));
+
+// CORS allowlist via ALLOWED_ORIGINS (comma-separated).
+// Always allows local Vite dev server and requests with no Origin header (health checks / curl).
+const defaultOrigins = ["http://localhost:5173", "http://127.0.0.1:5173"];
+const configuredOrigins = String(process.env.ALLOWED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+const allowedOriginsSet = new Set([...defaultOrigins, ...configuredOrigins]);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const normalized = origin.trim().replace(/\/+$/, "");
+      if (allowedOriginsSet.has(normalized)) {
+        return callback(null, true);
+      }
+      const corsErr = new Error("Origin not allowed by CORS.");
+      corsErr.status = 403;
+      return callback(corsErr);
+    },
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type"],
+  })
+);
+
+// Rate limiting: stricter on expensive LLM investigation endpoint
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many requests. Please slow down and try again shortly." },
+});
+
+const investigateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Investigation rate limit reached. Please wait a minute and retry." },
+});
+
+app.use("/api", apiLimiter);
+
+// Strict JSON body cap to prevent oversized payload abuse
+app.use(express.json({ limit: "64kb" }));
 
 const SCENARIOS_PATH = path.join(__dirname, "scenarios.json");
 const VALID_CONFIDENCE = new Set(["High", "Medium", "Low"]);
@@ -142,9 +198,20 @@ async function callChatCompletion({
   }
 }
 
+// Cache scenarios.json once at startup so requests never block the event loop
+const CACHED_SCENARIOS = (() => {
+  try {
+    const raw = fs.readFileSync(SCENARIOS_PATH, "utf-8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    console.error("Failed to load scenarios.json at startup:", err.message);
+    return [];
+  }
+})();
+
 function loadScenarios() {
-  const raw = fs.readFileSync(SCENARIOS_PATH, "utf-8");
-  return JSON.parse(raw);
+  return CACHED_SCENARIOS;
 }
 
 function normalizeConfidence(value) {
@@ -498,6 +565,10 @@ function inferSeverity(message) {
   return "INFO";
 }
 
+function stripControlChars(value) {
+  return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+}
+
 function normalizeLogEntry(log, index) {
   const safe =
     typeof log === "string"
@@ -507,17 +578,31 @@ function normalizeLogEntry(log, index) {
         : { message: String(log ?? "") };
 
   const rawId = safe.id ?? safe.log_id;
-  const id = String(rawId ?? "")
-    .trim()
-    .toUpperCase() || `LOG-${String(index + 1).padStart(3, "0")}`;
-  const timestamp = String(safe.timestamp ?? safe.time ?? "").trim() || new Date().toISOString();
-  const source = String(safe.source ?? safe.src ?? "").trim() || "custom-upload";
+  const id =
+    stripControlChars(rawId)
+      .trim()
+      .toUpperCase()
+      .slice(0, 32) || `LOG-${String(index + 1).padStart(3, "0")}`;
+  const timestamp =
+    stripControlChars(safe.timestamp ?? safe.time)
+      .trim()
+      .slice(0, 64) || new Date().toISOString();
+  const source =
+    stripControlChars(safe.source ?? safe.src)
+      .trim()
+      .slice(0, 80) || "custom-upload";
   const message =
-    String(safe.message ?? safe.msg ?? safe.event ?? safe.action ?? "").trim() ||
-    "Raw log entry";
-  const hasExplicitSeverity = Boolean(String(safe.severity ?? safe.level ?? "").trim());
+    stripControlChars(safe.message ?? safe.msg ?? safe.event ?? safe.action)
+      .trim()
+      .slice(0, MAX_LOG_MESSAGE_LEN) || "Raw log entry";
+  const hasExplicitSeverity = Boolean(
+    stripControlChars(safe.severity ?? safe.level).trim()
+  );
   const severity = hasExplicitSeverity
-    ? String(safe.severity ?? safe.level).trim().toUpperCase()
+    ? stripControlChars(safe.severity ?? safe.level)
+        .trim()
+        .toUpperCase()
+        .slice(0, 16)
     : inferSeverity(message);
 
   return {
@@ -542,6 +627,12 @@ function normalizeCustomLogs(input) {
 
   if (!Array.isArray(rawList) || rawList.length === 0) {
     return { error: "customLogs must be a non-empty array or raw text lines." };
+  }
+
+  if (rawList.length > MAX_CUSTOM_LOGS) {
+    return {
+      error: `Too many custom logs (max ${MAX_CUSTOM_LOGS} entries per request).`,
+    };
   }
 
   return {
@@ -728,9 +819,16 @@ function buildMockInvestigation(scenarioId, rawLogs) {
   };
 }
 
+app.get("/health", (_req, res) => {
+  return res.status(200).json({ status: "ok" });
+});
+
 app.get("/api/health", (_req, res) => {
+  if (process.env.NODE_ENV === "production") {
+    return res.json({ status: "ok", service: "cybershield-backend" });
+  }
   const { gemini, groq } = getProviderConfigs();
-  res.json({
+  return res.json({
     status: "ok",
     service: "cybershield-backend",
     checkpoint: 4,
@@ -767,7 +865,7 @@ app.get("/api/scenarios/:id", (req, res) => {
   }
 });
 
-app.post("/api/investigate", async (req, res) => {
+app.post("/api/investigate", investigateLimiter, async (req, res) => {
   const { scenarioId, customLogs } = req.body ?? {};
 
   let activeScenarioId;
@@ -878,11 +976,33 @@ app.post("/api/investigate", async (req, res) => {
   });
 });
 
+// 404 handler for unknown API routes
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "API route not found." });
+});
+
+// Global error handler — returns clean JSON, never stack traces or HTML pages
+app.use((err, _req, res, _next) => {
+  if (err?.type === "entity.parse.failed" || (err instanceof SyntaxError && "body" in err)) {
+    return res.status(400).json({ error: "Malformed JSON request body." });
+  }
+  if (err?.type === "entity.too.large") {
+    return res.status(413).json({ error: "Request body exceeds the 64kb limit." });
+  }
+  if (err?.status === 403) {
+    return res.status(403).json({ error: err.message || "Forbidden." });
+  }
+  console.error("[Server Error]", err?.message || err);
+  return res.status(500).json({ error: "Internal server error." });
+});
+
 app.listen(PORT, () => {
   const { gemini, groq } = getProviderConfigs();
   const status = [
     gemini ? `Gemini (${gemini.model})` : "Gemini: off",
     groq ? `Groq (${groq.model})` : "Groq: off",
   ].join(" | ");
-  console.log(`CyberShield 2.0 backend running at http://localhost:${PORT} [${status}]`);
+  console.log(
+    `CyberShield 2.0 backend running at http://localhost:${PORT} [${status}] | Allowed origins: ${Array.from(allowedOriginsSet).join(", ")}`
+  );
 });

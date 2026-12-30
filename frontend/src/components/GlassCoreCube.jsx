@@ -1,7 +1,7 @@
 const TONE_MAP = {
   idle: {
-    edge: "border-cyan-300/50 bg-cyan-300/[0.04] shadow-[0_0_14px_rgba(103,232,249,0.2)]",
-    orb: "bg-cyan-300 shadow-[0_0_16px_rgba(103,232,249,0.9),0_0_32px_rgba(139,92,246,0.45)]",
+    edge: "cs-core-idle-edge",
+    orb: "cs-core-idle-orb",
   },
   malicious: {
     edge: "border-rose-400/65 bg-rose-500/[0.06] shadow-[0_0_16px_rgba(244,63,94,0.3)]",
