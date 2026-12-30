@@ -34,8 +34,11 @@ app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false }));
 
 // CORS allowlist via ALLOWED_ORIGINS (comma-separated).
-// Always allows local Vite dev server and requests with no Origin header (health checks / curl).
+// Always allows local Vite dev server, Render's own RENDER_EXTERNAL_URL, and no-Origin requests.
 const defaultOrigins = ["http://localhost:5173", "http://127.0.0.1:5173"];
+if (process.env.RENDER_EXTERNAL_URL) {
+  defaultOrigins.push(process.env.RENDER_EXTERNAL_URL.trim().replace(/\/+$/, ""));
+}
 const configuredOrigins = String(process.env.ALLOWED_ORIGINS ?? "")
   .split(",")
   .map((origin) => origin.trim().replace(/\/+$/, ""))
@@ -96,24 +99,24 @@ function getProviderConfigs() {
 
   const gemini = geminiKey
     ? {
-        name: "Gemini",
-        apiKey: geminiKey,
-        apiUrl:
-          process.env.GEMINI_API_URL?.trim() ||
-          "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-        model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
-      }
+      name: "Gemini",
+      apiKey: geminiKey,
+      apiUrl:
+        process.env.GEMINI_API_URL?.trim() ||
+        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
+    }
     : null;
 
   const groq = groqKey
     ? {
-        name: "Groq",
-        apiKey: groqKey,
-        apiUrl:
-          process.env.GROQ_API_URL?.trim() ||
-          "https://api.groq.com/openai/v1/chat/completions",
-        model: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b",
-      }
+      name: "Groq",
+      apiKey: groqKey,
+      apiUrl:
+        process.env.GROQ_API_URL?.trim() ||
+        "https://api.groq.com/openai/v1/chat/completions",
+      model: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b",
+    }
     : null;
 
   return { gemini, groq };
@@ -246,28 +249,28 @@ function parseJsonResponse(content, agentName) {
 
   const claims = Array.isArray(parsed.claims)
     ? parsed.claims
-        .filter((claim) => claim && typeof claim.statement === "string")
-        .map((claim) => {
-          const citedLogIds = normalizeLogIds(
-            claim.cited_log_ids,
-            claim.citedLogs,
-            claim.relatedLogIds,
-            claim.related_log_ids
-          );
-          return {
-            statement: claim.statement.trim(),
-            cited_log_ids: citedLogIds,
-            ...(Array.isArray(claim.citedLogs)
-              ? { citedLogs: normalizeLogIds(claim.citedLogs) }
-              : {}),
-            ...(Array.isArray(claim.relatedLogIds)
-              ? { relatedLogIds: normalizeLogIds(claim.relatedLogIds) }
-              : {}),
-            ...(Array.isArray(claim.related_log_ids)
-              ? { related_log_ids: normalizeLogIds(claim.related_log_ids) }
-              : {}),
-          };
-        })
+      .filter((claim) => claim && typeof claim.statement === "string")
+      .map((claim) => {
+        const citedLogIds = normalizeLogIds(
+          claim.cited_log_ids,
+          claim.citedLogs,
+          claim.relatedLogIds,
+          claim.related_log_ids
+        );
+        return {
+          statement: claim.statement.trim(),
+          cited_log_ids: citedLogIds,
+          ...(Array.isArray(claim.citedLogs)
+            ? { citedLogs: normalizeLogIds(claim.citedLogs) }
+            : {}),
+          ...(Array.isArray(claim.relatedLogIds)
+            ? { relatedLogIds: normalizeLogIds(claim.relatedLogIds) }
+            : {}),
+          ...(Array.isArray(claim.related_log_ids)
+            ? { related_log_ids: normalizeLogIds(claim.related_log_ids) }
+            : {}),
+        };
+      })
     : [];
   const citedLogs = normalizeLogIds(parsed.citedLogs);
   const relatedLogIds = normalizeLogIds(parsed.relatedLogIds);
@@ -302,7 +305,7 @@ function parseJsonResponse(content, agentName) {
     ...(Array.isArray(parsed.cited_log_ids) ? { cited_log_ids: citedLogIds } : {}),
     technical_analysis:
       typeof parsed.technical_analysis === "string" &&
-      parsed.technical_analysis.trim()
+        parsed.technical_analysis.trim()
         ? parsed.technical_analysis.trim()
         : rawSummary || "",
     confidence: normalizeConfidence(parsed.confidence),
@@ -401,7 +404,7 @@ function parseAuditorJsonResponse(content) {
     verdict: normalizeVerdict(parsed.verdict),
     plain_english_summary:
       typeof parsed.plain_english_summary === "string" &&
-      parsed.plain_english_summary.trim()
+        parsed.plain_english_summary.trim()
         ? parsed.plain_english_summary.trim()
         : typeof parsed.reasoning === "string" && parsed.reasoning.trim()
           ? parsed.reasoning.trim()
@@ -600,9 +603,9 @@ function normalizeLogEntry(log, index) {
   );
   const severity = hasExplicitSeverity
     ? stripControlChars(safe.severity ?? safe.level)
-        .trim()
-        .toUpperCase()
-        .slice(0, 16)
+      .trim()
+      .toUpperCase()
+      .slice(0, 16)
     : inferSeverity(message);
 
   return {
@@ -619,10 +622,10 @@ function normalizeCustomLogs(input) {
   const rawList =
     typeof input === "string"
       ? input
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter(Boolean)
-          .map((line) => ({ message: line }))
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => ({ message: line }))
       : input;
 
   if (!Array.isArray(rawList) || rawList.length === 0) {
@@ -791,11 +794,11 @@ function buildMockInvestigation(scenarioId, rawLogs) {
         },
         ...(rawLogs.length > 1
           ? [
-              {
-                statement: `Sequence terminates at ${lastId}; verify whether downstream alerts or unauthorized changes followed.`,
-                cited_log_ids: [lastId],
-              },
-            ]
+            {
+              statement: `Sequence terminates at ${lastId}; verify whether downstream alerts or unauthorized changes followed.`,
+              cited_log_ids: [lastId],
+            },
+          ]
           : []),
       ],
       confidence: highOrCrit.length >= 2 ? "Medium" : "Low",
@@ -980,6 +983,15 @@ app.post("/api/investigate", investigateLimiter, async (req, res) => {
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "API route not found." });
 });
+
+// Unified production hosting: serve built React/Vite bundle from /frontend/dist
+const FRONTEND_DIST = path.join(__dirname, "..", "frontend", "dist");
+if (fs.existsSync(FRONTEND_DIST)) {
+  app.use(express.static(FRONTEND_DIST));
+  app.get(/^\/(?!api(?:\/|$)).*/, (_req, res) => {
+    res.sendFile(path.join(FRONTEND_DIST, "index.html"));
+  });
+}
 
 // Global error handler — returns clean JSON, never stack traces or HTML pages
 app.use((err, _req, res, _next) => {
